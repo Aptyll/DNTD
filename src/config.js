@@ -84,6 +84,54 @@ export const CONFIG = {
     explorationFloor: 0.15, // share of respawns spread uniformly across lineages
   },
 
+  // The Architect: the maze-side AI that grows turrets and membranes in reaction to the swarm
+  // (src/enemy/, docs/ENEMY.md). First guesses, tuned against the learning test.
+  architect: {
+    enabled: true,
+    learn: true, // false = same budget and rules, but sites picked at random (control group)
+    sectors: 32, // the maze is watched as a sectors x sectors heat grid
+    cycleSeconds: 3, // observe, credit, learn and plan this often (sim seconds)
+    telegraphSeconds: 1.5, // a build is visible as a seed this long before it becomes real
+    // Budget ("matter"). Income per second = base * (1 + perMaze * (maze - 1)) * mercy multiplier.
+    startBudget: 6,
+    incomeBase: 1.0,
+    incomePerMaze: 0.35,
+    cost: { sentinel: 5, pulse: 6, wall: 1.5, upgrade: 4 },
+    wallCells: 5, // open cells filled by one membrane (diggable)
+    wallHard: true, // membranes are hard tissue (dug 4x slower); soft membranes vanish in seconds under a crowd
+    wallHp: 8,
+    maxBuildsPerCycle: 2,
+    maxTurrets: { base: 3, perMaze: 2 }, // architect turrets alive on maze n: base + perMaze * (n - 1)
+    maxWalls: { base: 6, perMaze: 3 }, // membranes alive
+    maxUpgrade: 2, // upgrade levels per turret, each +rangeGain range and an HP refill
+    rangeGain: 0.25,
+    // Fairness: no building this close to the spawn gate or the exit (fraction of maze width).
+    spawnBuffer: 0.18,
+    exitBuffer: 0.1,
+    turretSpacing: 1.5, // sectors between architect turrets (Chebyshev)
+    // Mercy (dynamic difficulty): income shrinks while the swarm's recent mean progress is below
+    // mercyTarget, down to mercyFloor at mercyZero. Keeps the Architect from out-learning the swarm.
+    mercyTarget: 0.35,
+    mercyZero: 0.12,
+    mercyFloor: 0.15,
+    // Learner (per action: linear value model fitted by recursive least squares with forgetting).
+    forgetting: 0.97, // per sample; lower = adapts faster to a changing swarm, noisier
+    prior: 4.0, // initial uncertainty (larger = trusts early samples more)
+    explore: 0.2, // UCB bonus weight; 0 = greedy (the toy test liked 0 to 0.3)
+    samplesPerBuild: 6,
+    blockedCycles: 10, // cycles a sector is skipped for an action after no site could be found there // cycles a structure keeps reporting its value to the learner
+    heatHalfLife: 9, // seconds: how fast the sector heat memory fades
+    surgeHalfLife: 3, // seconds: short memory used to spot new routes
+    wallDigValue: 0.02, // value of one unit-second of digging absorbed by a membrane, in kills
+    // Starting weights per action (feature name -> weight); learning adjusts them from here.
+    instinct: {
+      sentinel: { heat: 1.2 },
+      pulse: { heat: 1.0 },
+      wall: { heat: 0.6, choke: 0.2 },
+    },
+    wallKillShare: 0.1, // share of the kills in its sector a membrane is credited with (it holds units in place)
+  },
+
   // How often (ticks) the CPU checks the GPU for a unit at the exit.
   winCheckInterval: 6,
 

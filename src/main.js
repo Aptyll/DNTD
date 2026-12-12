@@ -10,6 +10,7 @@
 //   advance=1        0 stays on the same maze after a clear (for learning measurements)
 //   scent=48         exit scent range in cells
 //   run=1            0 disables the run loop (lab, 10-minute runs, summary); advance=0 also disables it
+//   architect=learn  the maze-side AI: learn | heat (greedy, no learning) | random | off
 //   view=night|debug which view starts (V toggles)
 
 import * as THREE from 'three';
@@ -22,6 +23,9 @@ import { GENES } from './sim/genome.js';
 import { Views, VIEW_MODES } from './render/views.js';
 import { CameraControls } from './render/cameraControls.js';
 import { installRun } from './run/install.js';
+import { Architect } from './enemy/architectGpu.js';
+import { ACTIONS, FEATURES } from './enemy/architect.js';
+import { ArchitectView } from './enemy/architectView.js';
 import { installEconomy, fitControls } from './economy/index.js';
 
 const params = new URLSearchParams(location.search);
@@ -35,6 +39,7 @@ const opts = {
   genome: params.get('genome') || 'instincts',
   fast: num('fast', 0),
   advance: num('advance', 1) !== 0,
+  architect: params.get('architect') || (CONFIG.architect.enabled ? (CONFIG.architect.learn ? 'learn' : 'random') : 'off'),
   view: params.get('view') || 'night',
 };
 opts.run = num('run', 1) !== 0 && opts.advance;
@@ -61,7 +66,10 @@ const unitSide = CONFIG.unitTiers[opts.tier] || CONFIG.unitTiers.low;
 const evolution = new Evolution({ seed: opts.seed, seedMode: opts.genome, enabled: opts.evolve });
 const sim = new Simulation(renderer, { unitSide, evolution, caps, seed: opts.seed });
 sim.setActiveUnits(opts.units);
+const architect = new Architect(sim, { seed: opts.seed, policy: opts.architect === 'off' ? 'learn' : opts.architect });
+architect.enabled = opts.architect !== 'off';
 const view = new Views(renderer, sim, { mode: opts.view });
+const architectView = new ArchitectView(renderer, architect);
 const controls = new CameraControls(canvas);
 const eco = installEconomy({ renderer, sim, canvas, getCamera: () => controls.camera });
 
@@ -72,6 +80,7 @@ const state = {
   mazeStartTick: 0,
   wins: [],
   rounds: [],
+  architect: [], // per-cycle Architect stats
   frameMs: 16,
   stepMs: 0,
   genMs: 0,
@@ -103,6 +112,10 @@ sim.on('breed', (s) => {
   drawChart();
 });
 
+architect.on('cycle', (s) => {
+  state.architect.push({ cycle: s.cycle, tick: sim.tick, maze: sim.maze.n, budget: s.budget, mercy: s.mercy, kills: s.kills, turrets: s.turrets, walls: s.walls, orders: s.orders });
+});
+
 loadMaze(opts.maze);
 const runLoop = opts.run ? installRun({ sim, evolution, loadMaze, baseUnits: opts.units, views: view }) : null;
 
@@ -110,6 +123,7 @@ const runLoop = opts.run ? installRun({ sim, evolution, loadMaze, baseUnits: opt
 window.addEventListener('keydown', (e) => {
   // V, Tab and L are handled by the views (src/render/views.js).
   if (e.key === ' ') state.paused = !state.paused;
+  else if (e.key === 'g' || e.key === 'G') architectView.visible = !architectView.visible;
   else if (e.key === 'f' || e.key === 'F') fitControls(controls, eco.bounds(), canvas);
   else if ((e.key === 'n' || e.key === 'N') && !runLoop?.run.active) loadMaze(state.mazeNumber + 1);
   else if (e.key === ']') sim.setActiveUnits(sim.activeUnits * 2);
@@ -178,6 +192,7 @@ function frame(now) {
   controls.update(dt);
   view.render(sim, controls.camera, controls.pixelsPerCell, dt);
   eco.render(now);
+  architectView.render(controls.camera, sim.tick + (opts.fast > 0 ? 0 : acc));
   if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) updateHud();
   requestAnimationFrame(frame);
 }
@@ -200,8 +215,22 @@ function updateHud() {
     `swarm genome (weighted mean)`,
     ...GENES.map((g, i) => `${g.key.padEnd(8)} ${bar((mean[i] - g.min) / (g.max - g.min))} ${mean[i].toFixed(2)}`),
   ];
+  const b = architect.brain;
+  if (architect.enabled && b.maze) {
+    const lim = b.limits();
+    const mine = b.structures.filter((x) => x.alive && x.owner === 'architect');
+    lines.push(
+      '',
+      `architect (${opts.architect})  matter ${b.budget.toFixed(1)}  mercy ${(b.mercy ?? 1).toFixed(2)}`,
+      `  turrets ${mine.filter((x) => x.slot != null).length}/${lim.turrets}  membranes ${mine.filter((x) => x.slot == null).length}/${lim.walls}`,
+      ...ACTIONS.map((a) => `  ${a.padEnd(8)} ${FEATURES.slice(1).map((f, k) => f.slice(0, 4) + signed(b.models[a].w[k + 1])).join(' ')}`)
+    );
+  }
   if (!caps.floatBlend) lines.push('', 'note: no EXT_float_blend, fitness uses half floats');
   hud.textContent = lines.join('\n');
+}
+function signed(v) {
+  return (v >= 0 ? '+' : '') + v.toFixed(1);
 }
 function bar(t) {
   const n = Math.round(Math.max(0, Math.min(1, t)) * 12);
@@ -209,5 +238,5 @@ function bar(t) {
 }
 
 // Exposed for headless tests and console poking.
-window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, views: view, controls, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco };
+window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, architect, views: view, controls, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco };
 requestAnimationFrame(frame);

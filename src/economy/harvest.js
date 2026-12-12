@@ -158,14 +158,20 @@ export class Harvester {
 
     const m = this.sim.maze;
     const bounty = CONFIG.economy.rewards.turretPerMaze * m.n;
-    m.turrets.forEach((t, i) => {
+    // All slots, including turrets the Architect (src/enemy/) grows during the maze; a slot can be
+    // reused after its turret dies, so a slot that comes alive again is tracked again.
+    const count = this.sim.turretCount ?? m.turrets.length;
+    const defs = this.sim.turretDefsData;
+    for (let i = 0; i < count; i++) {
       // Turret cells are diggable; R = 1 while the turret's cell is still a turret.
       const aliveNow = turrets[i * 4] > 0.5;
       if (this.alive[i] && !aliveNow) {
         this.alive[i] = false;
-        this.onIncome({ source: 'turret', amount: bounty, x: t.x + 0.5, y: t.y + 0.5, turret: i });
-      }
-    });
+        const x = defs ? defs[i * 4] : m.turrets[i].x;
+        const y = defs ? defs[i * 4 + 1] : m.turrets[i].y;
+        this.onIncome({ source: 'turret', amount: bounty, x: x + 0.5, y: y + 0.5, turret: i });
+      } else if (aliveNow) this.alive[i] = true;
+    }
   }
 
   dispose() {

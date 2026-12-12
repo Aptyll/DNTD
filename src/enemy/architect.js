@@ -1,0 +1,563 @@
+// The Architect's brain: pure JS (no three.js, no DOM), testable in Node.
+//
+// Every cycle it is shown a coarse heat map of what the swarm did (where units walked, dug,
+// were killed, starved), credits each of its structures with the value it produced, feeds
+// those values to a small learner per action, and plans what to build next. The GPU side
+// (architectGpu.js) gathers the heat map, picks concrete cells and applies the builds.
+//
+// Actions: grow a Sentinel or a Pulse turret out of an existing wall, seal a corridor with a
+// soft membrane (diggable), or upgrade a turret (+range, HP refill).
+
+import { CONFIG } from '../config.js';
+import { CELL, ZONE, TURRET_TYPE, mulberry32 } from '../sim/maze.js';
+import { LinearUCB } from './learner.js';
+
+export const ACTIONS = ['sentinel', 'pulse', 'wall'];
+// Feature names, in order. Shown in the lab notebook and docs; keep them short.
+export const FEATURES = ['bias', 'heat', 'progress', 'kills', 'dig', 'covered', 'choke', 'surge', 'lost'];
+const D = FEATURES.length;
+
+export class ArchitectBrain {
+  /**
+   * @param {object} opts
+   * @param {'learn'|'random'|'heat'} [opts.policy] learn = LinUCB; random = random eligible site;
+   *   heat = always the hottest eligible site with a fixed action rotation (non-learning baseline)
+   */
+  constructor({ seed = 1, policy = 'learn', config = CONFIG.architect, turretConfig = CONFIG.turrets, mazeConfig = CONFIG.maze } = {}) {
+    this.cfg = config;
+    this.tcfg = turretConfig;
+    this.mcfg = mazeConfig;
+    this.policy = policy;
+    this.rand = mulberry32((seed * 7919) ^ 0x5bd1e995);
+    this.G = config.sectors;
+    this.models = Object.fromEntries(ACTIONS.map((a) => [a, new LinearUCB(D, config)]));
+    // Starting instinct (like the swarm's hand-made brains): "build where the swarm is".
+    // Learning then corrects it. Weights are in FEATURES order.
+    for (const a of ACTIONS) {
+      const w0 = config.instinct[a] || {};
+      FEATURES.forEach((f, k) => (this.models[a].w[k] = w0[f] || 0));
+    }
+    this.maze = null;
+    this.history = []; // per-cycle stats for the lab notebook and tests
+    this.cycle = 0;
+  }
+
+  // ---------------------------------------------------------------- maze setup
+
+  /** Call when a new maze is loaded. Keeps what the learner knows; drops all structures. */
+  startMaze(maze, { turretSlots = this.tcfg.maxTurrets } = {}) {
+    const G = this.G;
+    const { width: W, height: H } = maze;
+    this.maze = maze;
+    this.ss = W / G; // cells per sector (float)
+    this.budget = this.cfg.startBudget;
+    this.time = 0;
+    this.structures = [];
+    this.nextId = 1;
+    this.slots = new Array(turretSlots).fill(null); // structure occupying each turret slot
+    const n = G * G;
+    this.heat = new Float32Array(n);
+    this.heatFast = new Float32Array(n);
+    this.kills = new Float32Array(n);
+    this.dig = new Float32Array(n);
+    this.lost = new Float32Array(n);
+    this.lastKills = new Float32Array(n);
+    this.lastDig = new Float32Array(n);
+    this.blockedUntil = new Float32Array(n * ACTIONS.length); // cycle until which a failed site is skipped
+    this.attention = new Float32Array(n); // 0..1, how much the Architect is "looking" at each sector
+    this.swarmProgress = 0;
+    this.valueScale = 0;
+
+    // Static sector features from the maze as generated (it changes as units dig; good enough).
+    this.progress = new Float32Array(n);
+    this.openFrac = new Float32Array(n);
+    this.turretSites = new Uint16Array(n); // wall cells next to open cells
+    this.allowed = new Uint8Array(n);
+    const counts = new Float32Array(n);
+    const opens = new Float32Array(n);
+    const sp = maze.spawn;
+    const ex = maze.exit;
+    const spawnBuf = this.cfg.spawnBuffer * W;
+    const exitBuf = this.cfg.exitBuffer * W;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        const s = this.sectorOf(x, y);
+        counts[s]++;
+        const c = maze.cells[i];
+        if (c === CELL.OPEN) {
+          opens[s]++;
+          this.progress[s] += maze.progress[i];
+        } else if ((c === CELL.SOFT || c === CELL.HARD) && maze.zone[i] === ZONE.NONE) {
+          const W4 = [i - 1, i + 1, i - W, i + W];
+          if (W4.some((j) => maze.cells[j] === CELL.OPEN)) this.turretSites[s]++;
+        }
+      }
+    }
+    for (let s = 0; s < n; s++) {
+      this.progress[s] = opens[s] ? this.progress[s] / opens[s] : 0;
+      this.openFrac[s] = counts[s] ? opens[s] / counts[s] : 0;
+      const cx = ((s % G) + 0.5) * this.ss;
+      const cy = (Math.floor(s / G) + 0.5) * this.ss;
+      const dSpawn = rectDistance(cx, cy, sp);
+      const dExit = rectDistance(cx, cy, ex);
+      this.allowed[s] = dSpawn > spawnBuf && dExit > exitBuf ? 1 : 0;
+    }
+
+    // The maze's own turrets: tracked so kills can be split fairly and they can be upgraded.
+    maze.turrets.forEach((t, slot) => {
+      this.addStructure({ owner: 'maze', action: t.type === TURRET_TYPE.SENTINEL ? 'sentinel' : 'pulse', x: t.x, y: t.y, cells: [t.y * W + t.x], slot, range: t.range, type: t.type, x0: null });
+    });
+  }
+
+  sectorOf(x, y) {
+    const G = this.G;
+    const sx = Math.min(G - 1, Math.max(0, Math.floor(x / this.ss)));
+    const sy = Math.min(G - 1, Math.max(0, Math.floor(y / this.ss)));
+    return sy * G + sx;
+  }
+
+  sectorRect(s, margin = 0) {
+    const G = this.G;
+    const { width: W, height: H } = this.maze;
+    const sx = s % G;
+    const sy = Math.floor(s / G);
+    const x0 = Math.max(1, Math.floor(sx * this.ss) - margin);
+    const y0 = Math.max(1, Math.floor(sy * this.ss) - margin);
+    const x1 = Math.min(W - 1, Math.floor((sx + 1) * this.ss) + margin);
+    const y1 = Math.min(H - 1, Math.floor((sy + 1) * this.ss) + margin);
+    return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
+  }
+
+  addStructure(s) {
+    const st = {
+      id: this.nextId++,
+      level: 0,
+      alive: true,
+      born: this.time,
+      value: 0, // total credited value
+      rate: 0, // EMA of value per cycle
+      samplesLeft: s.owner === 'architect' ? this.cfg.samplesPerBuild : 0,
+      landed: s.owner !== 'architect', // architect builds land after their telegraph (see land())
+      ...s,
+    };
+    st.sector = this.sectorOf(st.x, st.y);
+    if (st.slot != null) {
+      this.slots[st.slot] = st;
+      this.computeCoverage(st);
+    }
+    this.structures.push(st);
+    return st;
+  }
+
+  computeCoverage(st) {
+    const G = this.G;
+    const reach = st.range + this.ss * 0.7071;
+    st.covers = [];
+    const r = Math.ceil(reach / this.ss) + 1;
+    const sx0 = Math.floor(st.x / this.ss);
+    const sy0 = Math.floor(st.y / this.ss);
+    for (let sy = sy0 - r; sy <= sy0 + r; sy++) {
+      for (let sx = sx0 - r; sx <= sx0 + r; sx++) {
+        if (sx < 0 || sy < 0 || sx >= G || sy >= G) continue;
+        const cx = (sx + 0.5) * this.ss;
+        const cy = (sy + 0.5) * this.ss;
+        if (Math.hypot(cx - st.x - 0.5, cy - st.y - 0.5) <= reach) st.covers.push(sy * G + sx);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- observe
+
+  /**
+   * @param {object} obs
+   * @param {Float32Array} obs.heat sectors^2 x 4: R unit-seconds present, G kills weighted by the
+   *   victims' progress, B unit-seconds digging weighted by progress, A starvation deaths
+   * @param {number} obs.dt seconds since the last observation
+   * @param {Float32Array} [obs.turretAlive] alive flag per turret slot
+   * @param {Map<number, number>} [obs.cellTypes] current cell type for probed cells (index -> type)
+   * @param {number} [obs.swarmProgress] recent mean progress at death of the swarm (0..1)
+   */
+  observe({ heat, dt, turretAlive, cellTypes, swarmProgress }) {
+    const n = this.G * this.G;
+    this.time += dt;
+    this.cycle++;
+    if (swarmProgress != null) this.swarmProgress = swarmProgress;
+    const kSlow = 1 - Math.pow(0.5, dt / this.cfg.heatHalfLife);
+    const kFast = 1 - Math.pow(0.5, dt / this.cfg.surgeHalfLife);
+    let killsTotal = 0;
+    for (let s = 0; s < n; s++) {
+      const pres = heat[s * 4] / dt; // mean units present
+      const kills = heat[s * 4 + 1];
+      const dig = heat[s * 4 + 2];
+      const lost = heat[s * 4 + 3];
+      killsTotal += kills;
+      this.heat[s] += (pres - this.heat[s]) * kSlow;
+      this.heatFast[s] += (pres - this.heatFast[s]) * kFast;
+      this.kills[s] += (kills / dt - this.kills[s]) * kSlow;
+      this.dig[s] += (dig / dt - this.dig[s]) * kSlow;
+      this.lost[s] += (lost / dt - this.lost[s]) * kSlow;
+      this.lastKills[s] = kills;
+      this.lastDig[s] = dig;
+    }
+
+    // Credit: kills in a sector are split between the live turrets covering it; membranes earn
+    // the digging they absorb in their sector plus a share of the kills there (they hold units in place).
+    const cover = new Float32Array(n);
+    const walls = new Float32Array(n);
+    // Credit goes to everything that stood at the start of the cycle, including structures
+    // destroyed during it (a membrane dug through still absorbed that digging).
+    const live = this.structures.filter((st) => st.alive && st.landed);
+    for (const st of live) {
+      if (st.slot != null) for (const s of st.covers) cover[s]++;
+      else walls[st.sector]++;
+    }
+    for (const st of live) {
+      let v = 0;
+      if (st.slot != null) {
+        for (const s of st.covers) v += this.lastKills[s] / cover[s];
+      } else {
+        const s = st.sector;
+        v = (this.lastDig[s] * this.cfg.wallDigValue + this.cfg.wallKillShare * this.lastKills[s]) / walls[s];
+      }
+      st.value += v;
+      st.lastValue = v;
+      st.rate += (v - st.rate) * 0.3;
+    }
+    // Liveness of structures.
+    for (const st of this.structures) {
+      if (!st.alive || !st.landed) continue;
+      if (st.slot != null && turretAlive) st.alive = turretAlive[st.slot] > 0.5;
+      else if (st.slot == null && cellTypes) st.alive = st.cells.some((i) => cellTypes.get(i) === CELL.SOFT || cellTypes.get(i) === CELL.HARD);
+      if (!st.alive && st.slot != null && this.slots[st.slot] === st) this.slots[st.slot] = null;
+    }
+
+    // Learning target: value per unit of cost, relative to a slow running scale (so it does not
+    // depend on how many units the player has), squashed so one lucky cycle cannot dominate.
+    // (The first cycle after landing is partial and slightly undervalues every build alike; it is
+    // kept because a membrane can be dug through within that first cycle, which is worth learning.)
+    const mine = live.filter((st) => st.samplesLeft > 0 && st.features);
+    if (mine.length) {
+      let mean = 0;
+      for (const st of live) if (st.owner === 'architect') mean += st.rate / st.cost;
+      mean /= Math.max(1, live.filter((st) => st.owner === 'architect').length);
+      if (mean > 0) this.valueScale = this.valueScale ? this.valueScale + (mean - this.valueScale) * 0.1 : mean;
+    }
+    for (const st of mine) {
+      const v = st.lastValue;
+      if (this.policy === 'learn' && this.valueScale > 0) {
+        const y = Math.log1p(v / st.cost / this.valueScale);
+        this.models[st.action].update(st.features, y);
+      }
+      st.samplesLeft--;
+    }
+
+    // Income, with mercy when the swarm is struggling.
+    const c = this.cfg;
+    const mazeN = this.maze.n || 1;
+    this.mercy = c.mercyFloor + (1 - c.mercyFloor) * clamp01((this.swarmProgress - c.mercyZero) / (c.mercyTarget - c.mercyZero));
+    this.income = c.incomeBase * (1 + c.incomePerMaze * (mazeN - 1)) * this.mercy;
+    this.budget += this.income * dt;
+
+    const stats = {
+      cycle: this.cycle,
+      time: this.time,
+      budget: this.budget,
+      income: this.income,
+      mercy: this.mercy,
+      kills: killsTotal,
+      turrets: live.filter((s) => s.owner === 'architect' && s.slot != null).length,
+      walls: live.filter((s) => s.slot == null).length,
+      weights: Object.fromEntries(ACTIONS.map((a) => [a, Array.from(this.models[a].w)])),
+    };
+    this.history.push(stats);
+    return stats;
+  }
+
+  // ---------------------------------------------------------------- features and plan
+
+  featuresOf(s, coverCount) {
+    const G = this.G;
+    const n = G * G;
+    let maxHeat = 1e-6, maxKills = 1e-6, maxDig = 1e-6, maxLost = 1e-6;
+    if (!this._norm || this._norm.cycle !== this.cycle) {
+      for (let i = 0; i < n; i++) {
+        maxHeat = Math.max(maxHeat, this.heat[i]);
+        maxKills = Math.max(maxKills, this.kills[i]);
+        maxDig = Math.max(maxDig, this.dig[i]);
+        maxLost = Math.max(maxLost, this.lost[i]);
+      }
+      this._norm = { cycle: this.cycle, maxHeat, maxKills, maxDig, maxLost };
+    }
+    const z = this._norm;
+    const x = new Float64Array(D);
+    x[0] = 1;
+    x[1] = Math.sqrt(this.heat[s] / z.maxHeat);
+    x[2] = this.progress[s];
+    x[3] = Math.sqrt(this.kills[s] / z.maxKills);
+    x[4] = Math.sqrt(this.dig[s] / z.maxDig);
+    x[5] = Math.min(1, coverCount[s] / 2);
+    x[6] = this.openFrac[s] > 0 ? 1 - this.openFrac[s] : 0;
+    x[7] = Math.max(-1, Math.min(1, (this.heatFast[s] - this.heat[s]) / z.maxHeat * 4));
+    x[8] = Math.sqrt(this.lost[s] / z.maxLost);
+    return x;
+  }
+
+  limits() {
+    const n = this.maze.n || 1;
+    const c = this.cfg;
+    return {
+      turrets: c.maxTurrets.base + c.maxTurrets.perMaze * (n - 1),
+      walls: c.maxWalls.base + c.maxWalls.perMaze * (n - 1),
+    };
+  }
+
+  /**
+   * Decide what to build this cycle. Returns orders; each must be resolved to cells with
+   * resolveSite() (needs the current world around the sector) and then committed.
+   */
+  plan() {
+    const G = this.G;
+    const n = G * G;
+    const c = this.cfg;
+    const lim = this.limits();
+    const live = this.structures.filter((st) => st.alive);
+    const myTurrets = live.filter((st) => st.owner === 'architect' && st.slot != null);
+    const myWalls = live.filter((st) => st.owner === 'architect' && st.slot == null);
+    const freeSlot = this.slots.indexOf(null);
+    const coverCount = new Float32Array(n);
+    for (const st of live) if (st.slot != null) for (const s of st.covers) coverCount[s]++;
+    const turretSectors = live.filter((st) => st.slot != null).map((st) => st.sector);
+    const wallSectors = new Set(myWalls.map((st) => st.sector));
+    const pendingSectors = new Set((this.pending || []).map((o) => o.sector));
+
+    const candidates = [];
+    this.attention.fill(0);
+    let maxAtt = 1e-6;
+    for (let s = 0; s < n; s++) {
+      if (!this.allowed[s] || this.heat[s] < 0.05 || pendingSectors.has(s)) continue;
+      const x = this.featuresOf(s, coverCount);
+      const sx = s % G;
+      const sy = Math.floor(s / G);
+      const spaced = turretSectors.every((t) => Math.max(Math.abs((t % G) - sx), Math.abs(Math.floor(t / G) - sy)) >= c.turretSpacing);
+      for (let ai = 0; ai < ACTIONS.length; ai++) {
+        const action = ACTIONS[ai];
+        if (this.blockedUntil[s * ACTIONS.length + ai] > this.cycle) continue;
+        if (action === 'wall') {
+          if (myWalls.length >= lim.walls || this.openFrac[s] === 0 || wallSectors.has(s)) continue;
+        } else {
+          if (myTurrets.length >= lim.turrets || freeSlot < 0 || (!this.turretSites[s] && !this.openFrac[s]) || !spaced) continue;
+        }
+        let score;
+        if (this.policy === 'learn') score = this.models[action].score(x);
+        else if (this.policy === 'heat') score = x[1] + (action === ACTIONS[this.cycle % 3] ? 10 : 0);
+        else score = this.rand();
+        candidates.push({ action, sector: s, x, score, cost: c.cost[action] });
+        const att = this.policy === 'learn' ? this.models[action].predict(x) : x[1];
+        if (att > this.attention[s]) this.attention[s] = att;
+        if (att > maxAtt) maxAtt = att;
+      }
+    }
+    for (let s = 0; s < n; s++) this.attention[s] = Math.max(0, this.attention[s] / maxAtt);
+
+    // Upgrades: data-driven but not learned. Predicted value scales a turret's observed kill
+    // rate by the extra area that the longer range covers.
+    const upgradeable = live.filter((st) => st.slot != null && st.level < c.maxUpgrade && st.rate > 0);
+    for (const st of upgradeable) {
+      const gain = Math.pow(1 + c.rangeGain, 2) - 1;
+      const scale = this.valueScale || 1;
+      const score = this.policy === 'learn' ? Math.log1p((st.rate * gain) / c.cost.upgrade / scale) : this.policy === 'random' ? this.rand() : -1;
+      candidates.push({ action: 'upgrade', sector: st.sector, target: st, score, cost: c.cost.upgrade });
+    }
+
+    candidates.sort((a, b) => b.score - a.score);
+    const orders = [];
+    const used = new Set();
+    let budget = this.budget;
+    let turretsLeft = lim.turrets - myTurrets.length;
+    let wallsLeft = lim.walls - myWalls.length;
+    let slotsLeft = this.slots.filter((x) => x === null).length;
+    for (const cand of candidates) {
+      if (orders.length >= c.maxBuildsPerCycle) break;
+      if (used.has(cand.sector)) continue;
+      const isTurret = cand.action === 'sentinel' || cand.action === 'pulse';
+      if (isTurret && (turretsLeft <= 0 || slotsLeft <= 0)) continue;
+      if (cand.action === 'wall' && wallsLeft <= 0) continue;
+      // Save up for the best option rather than spending on a worse cheap one.
+      if (cand.cost > budget) break;
+      budget -= cand.cost;
+      used.add(cand.sector);
+      if (isTurret) {
+        turretsLeft--;
+        slotsLeft--;
+      }
+      if (cand.action === 'wall') wallsLeft--;
+      orders.push(cand);
+    }
+    this.lastPlan = { candidates: candidates.length, orders: orders.map((o) => o.action) };
+    return orders;
+  }
+
+  /**
+   * Pick concrete cells for an order, given the current world types in the sector rectangle
+   * (from sectorRect(order.sector, 1)). Returns null if nothing suitable is left there.
+   * @param {object} order from plan()
+   * @param {{x:number,y:number,w:number,h:number,types:Uint8Array}} rect
+   */
+  resolveSite(order, rect) {
+    const site = this.findSite(order, rect);
+    if (!site && order.action !== 'upgrade') {
+      // The world changed under the static estimate (units dug it out, or it is crowded):
+      // skip this sector for this action for a while instead of retrying it every cycle.
+      this.blockedUntil[order.sector * ACTIONS.length + ACTIONS.indexOf(order.action)] = this.cycle + this.cfg.blockedCycles;
+    }
+    return site;
+  }
+
+  findSite(order, rect) {
+    const { width: W } = this.maze;
+    const zone = this.maze.zone;
+    const at = (x, y) => {
+      const lx = x - rect.x;
+      const ly = y - rect.y;
+      if (lx < 0 || ly < 0 || lx >= rect.w || ly >= rect.h) return CELL.BORDER;
+      return rect.types[ly * rect.w + lx];
+    };
+    const inner = this.sectorRect(order.sector, 0);
+    const insideSector = (x, y) => x >= inner.x && y >= inner.y && x < inner.x + inner.w && y < inner.y + inner.h;
+    const countOpenWithin = (x, y, r) => {
+      let k = 0;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (at(x + dx, y + dy) === CELL.OPEN) k++;
+      return k;
+    };
+
+    if (order.action === 'upgrade') {
+      const st = order.target;
+      if (!st.alive) return null;
+      const range = st.range * (1 + this.cfg.rangeGain);
+      const hp = this.mcfg.hp.turret;
+      return { cells: [{ x: st.x, y: st.y, kind: 'repair', hp }], turret: { x: st.x, y: st.y, type: st.type, range }, slot: st.slot };
+    }
+
+    if (order.action === 'wall') {
+      // Seed at the narrowest open cell, then grow across the corridor.
+      let best = null;
+      let bestScore = -1;
+      for (let y = inner.y; y < inner.y + inner.h; y++) {
+        for (let x = inner.x; x < inner.x + inner.w; x++) {
+          if (at(x, y) !== CELL.OPEN || zone[y * W + x] !== ZONE.NONE) continue;
+          const score = 25 - countOpenWithin(x, y, 2) + this.rand() * 0.5;
+          if (score > bestScore) { bestScore = score; best = [x, y]; }
+        }
+      }
+      if (!best) return null;
+      const chosen = [];
+      const seen = new Set([best[1] * W + best[0]]);
+      let frontier = [best];
+      while (frontier.length && chosen.length < this.cfg.wallCells) {
+        // Prefer cells with more wall around them, so the membrane spans the corridor.
+        frontier.sort((a, b) => countOpenWithin(a[0], a[1], 1) - countOpenWithin(b[0], b[1], 1));
+        const [x, y] = frontier.shift();
+        chosen.push({ x, y, kind: this.cfg.wallHard ? 'hardwall' : 'wall', hp: this.cfg.wallHp });
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          const j = ny * W + nx;
+          if (seen.has(j) || at(nx, ny) !== CELL.OPEN || zone[j] !== ZONE.NONE) continue;
+          seen.add(j);
+          frontier.push([nx, ny]);
+        }
+      }
+      return { cells: chosen };
+    }
+
+    // Turret: a wall cell next to open ground, overlooking as much open ground as possible
+    // (an open cell if the sector has been dug flat).
+    let best = null;
+    let bestScore = -1;
+    for (let y = inner.y; y < inner.y + inner.h; y++) {
+      for (let x = inner.x; x < inner.x + inner.w; x++) {
+        const t = at(x, y);
+        if ((t !== CELL.SOFT && t !== CELL.HARD) || zone[y * W + x] !== ZONE.NONE || !insideSector(x, y)) continue;
+        if (at(x - 1, y) !== CELL.OPEN && at(x + 1, y) !== CELL.OPEN && at(x, y - 1) !== CELL.OPEN && at(x, y + 1) !== CELL.OPEN) continue;
+        const score = countOpenWithin(x, y, 3) + this.rand() * 0.5;
+        if (score > bestScore) { bestScore = score; best = [x, y]; }
+      }
+    }
+    if (!best) {
+      // Swarms dig whole regions flat; then the turret sprouts on open ground instead.
+      for (let y = inner.y; y < inner.y + inner.h; y++) {
+        for (let x = inner.x; x < inner.x + inner.w; x++) {
+          if (at(x, y) !== CELL.OPEN || zone[y * W + x] !== ZONE.NONE) continue;
+          const score = countOpenWithin(x, y, 3) + this.rand() * 0.5;
+          if (score > bestScore) { bestScore = score; best = [x, y]; }
+        }
+      }
+    }
+    if (!best) return null;
+    const type = order.action === 'sentinel' ? TURRET_TYPE.SENTINEL : TURRET_TYPE.PULSE;
+    const range = type === TURRET_TYPE.SENTINEL ? this.tcfg.sentinel.range : this.tcfg.pulse.range;
+    const slot = this.slots.indexOf(null);
+    if (slot < 0) return null;
+    return { cells: [{ x: best[0], y: best[1], kind: 'turret', hp: this.mcfg.hp.turret }], turret: { x: best[0], y: best[1], type, range }, slot };
+  }
+
+  /** Reserve budget and slot for a resolved order. Returns the structure (alive once applied). */
+  commit(order, site) {
+    this.budget -= order.cost;
+    const W = this.maze.width;
+    if (order.action === 'upgrade') {
+      const st = order.target;
+      st.level++;
+      st.range = site.turret.range;
+      this.computeCoverage(st);
+      return st;
+    }
+    const c0 = site.cells[0];
+    return this.addStructure({
+      owner: 'architect',
+      action: order.action,
+      x: c0.x,
+      y: c0.y,
+      cells: site.cells.map((c) => c.y * W + c.x),
+      slot: site.turret ? site.slot : null,
+      range: site.turret ? site.turret.range : 0,
+      type: site.turret ? site.turret.type : null,
+      features: order.x,
+      cost: order.cost,
+    });
+  }
+
+  /** Mark a committed build as real (its telegraph ran out and the GPU edit was applied). */
+  land(st) {
+    st.landed = true;
+    st.landedCycle = this.cycle;
+  }
+
+  /** Cells whose type the GPU should report next cycle (membrane cells). */
+  probeCells() {
+    const out = [];
+    for (const st of this.structures) if (st.alive && st.landed && st.slot == null) out.push(...st.cells);
+    return out;
+  }
+
+  /** What the Architect has learned, for persistence between runs (meta progression). */
+  toJSON() {
+    return { version: 1, models: Object.fromEntries(ACTIONS.map((a) => [a, this.models[a].toJSON()])) };
+  }
+
+  load(data) {
+    if (!data || data.version !== 1) return;
+    for (const a of ACTIONS) this.models[a].load(data.models[a]);
+  }
+}
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function rectDistance(x, y, r) {
+  const dx = Math.max(r.x0 - x, 0, x - r.x1);
+  const dy = Math.max(r.y0 - y, 0, y - r.y1);
+  return Math.hypot(dx, dy);
+}

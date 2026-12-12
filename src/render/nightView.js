@@ -954,6 +954,8 @@ export class NightView {
 
     this.turretMat.uniforms.uDefs.value = tex.turretDefs;
     this.turretMat.uniforms.uState.value = tex.turretState;
+    // The Architect adds turrets during a maze (src/enemy/), so the count can grow after setMaze.
+    this.turretGeom.instanceCount = sim.turretCount ?? sim.maze.turrets.length;
     this.goalMat.uniforms.uPhase.value = (this.time % 1.8) / 1.8;
 
     // Phases

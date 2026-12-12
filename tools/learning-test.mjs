@@ -23,10 +23,14 @@ const seeds = (args.seeds || '1,2,3').split(',').map(Number);
 const extra = args.extra ? '&' + args.extra : '';
 const parallel = Number(args.parallel || 3);
 const CONDITIONS = {
-  a: { name: 'instincts + evolution', q: 'genome=instincts&evolve=1' },
-  b: { name: 'instincts, no evolution', q: 'genome=instincts&evolve=0' },
-  c: { name: 'random + evolution', q: 'genome=random&evolve=1' },
-  d: { name: 'random, no evolution', q: 'genome=random&evolve=0' },
+  a: { name: 'instincts + evolution', q: 'genome=instincts&evolve=1&architect=off' },
+  b: { name: 'instincts, no evolution', q: 'genome=instincts&evolve=0&architect=off' },
+  c: { name: 'random + evolution', q: 'genome=random&evolve=1&architect=off' },
+  d: { name: 'random, no evolution', q: 'genome=random&evolve=0&architect=off' },
+  // The Architect (maze-side AI) against an evolving swarm; see docs/ENEMY.md.
+  e: { name: 'evolution vs learning architect', q: 'genome=instincts&evolve=1&architect=learn' },
+  f: { name: 'evolution vs greedy architect', q: 'genome=instincts&evolve=1&architect=heat' },
+  g: { name: 'evolution vs random architect', q: 'genome=instincts&evolve=1&architect=random' },
 };
 const conds = (args.conditions || 'a,b,c,d').split(',');
 const ticksPerSecond = 30;
@@ -48,7 +52,16 @@ async function run({ c, seed }) {
   const result = await page.evaluate(() => {
     const d = window.DNTD;
     if (d.error) return { error: d.error };
-    return { rounds: d.state.rounds, wins: d.state.wins, meanGenome: d.evolution.meanGenome() };
+    const b = d.architect && d.architect.brain;
+    const builds = b && b.structures ? b.structures.filter((s) => s.owner === 'architect') : [];
+    return {
+      rounds: d.state.rounds,
+      wins: d.state.wins,
+      meanGenome: d.evolution.meanGenome(),
+      architect: d.state.architect,
+      architectBuilds: builds.map((s) => ({ action: s.action, level: s.level, value: s.value, alive: s.alive })),
+      architectWeights: b ? Object.fromEntries(Object.entries(b.models).map(([k, m]) => [k, Array.from(m.w)])) : null,
+    };
   });
   await browser.close();
   return { c, seed, url, errors, ...result };
@@ -77,21 +90,25 @@ const span = (rounds, from, to) => {
 };
 const fmt = (x, d = 3) => (Number.isFinite(x) ? x.toFixed(d) : '-');
 const lines = [];
-lines.push(`Learning test: ${seconds} s of sim time per run, maze 1, 16,384 units, seeds ${seeds.join(',')}${extra ? ', ' + extra.slice(1) : ''}`);
+lines.push(`Learning test: ${seconds} s of sim time per run, 16,384 units, seeds ${seeds.join(',')}${extra ? ', ' + extra.slice(1) : ''}`);
 lines.push('');
-lines.push('| condition | seed | first clear (s) | mean progress 0-30 s | mean progress last 60 s | exits/min last 60 s |');
-lines.push('|---|---|---|---|---|---|');
+lines.push('| condition | seed | first clear (s) | mean progress 0-30 s | mean progress last 60 s | exits/min last 60 s | architect builds (S/P/M) | turret kills/min last 60 s |');
+lines.push('|---|---|---|---|---|---|---|---|');
 const late = [Math.max(30, seconds - 60), seconds];
 for (const c of conds) {
   for (const r of results.filter((x) => x.c === c).sort((a, b) => a.seed - b.seed)) {
     if (r.error) {
-      lines.push(`| ${CONDITIONS[c].name} | ${r.seed} | error: ${r.error} | | | |`);
+      lines.push(`| ${CONDITIONS[c].name} | ${r.seed} | error: ${r.error} | | | | | |`);
       continue;
     }
     const first = r.wins.length ? r.wins[0].seconds : NaN;
     const e = span(r.rounds, 0, 30);
     const l = span(r.rounds, late[0], late[1]);
-    lines.push(`| ${CONDITIONS[c].name} | ${r.seed} | ${Number.isFinite(first) ? first.toFixed(0) : 'none'} | ${fmt(e.mean)} | ${fmt(l.mean)} | ${fmt(l.exitsPerMin, 1)} |`);
+    const ab = r.architectBuilds || [];
+    const lateCycles = (r.architect || []).filter((x) => x.tick / ticksPerSecond >= late[0]);
+    const kpm = lateCycles.length ? (lateCycles.reduce((s, x) => s + x.kills, 0) / (late[1] - late[0])) * 60 : NaN;
+    const buildStr = ab.length ? `${ab.length} (${['sentinel', 'pulse', 'wall'].map((k) => ab.filter((x) => x.action === k).length).join('/')})` : '-';
+    lines.push(`| ${CONDITIONS[c].name} | ${r.seed} | ${Number.isFinite(first) ? first.toFixed(0) : 'none'} | ${fmt(e.mean)} | ${fmt(l.mean)} | ${fmt(l.exitsPerMin, 1)} | ${buildStr} | ${fmt(kpm, 0)} |`);
   }
 }
 console.log(lines.join('\n'));
