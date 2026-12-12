@@ -26,10 +26,21 @@ pheromone, threat + damage, unit density, progress map), L toggles lineage colou
 URL parameters for testing (see the top of `src/main.js`): `seed`, `maze`, `tier=low|mid|high`, `units`,
 `evolve=0` (no breeding), `genome=random`, `scent` (exit scent range), `advance=0` (stay on a maze), `fast=N`.
 
+## Run loop and meta progression
+
+The page opens on the research lab. Play (or Enter) starts a 10-minute run: the clock counts sim time and
+pauses during the winner replay and maze flip after each clear. When it runs out, the summary shows mazes
+cleared, time per maze and research earned; research buys upgrades in the lab (starting energy, cheaper and
+unlocked generator types, more starting units, cryo slots for saved brains). Settings (bottom right): skip
+replays and fixed seed for speedruns, hold-to-reset progress. Everything persists in localStorage (`dntd.*`).
+`?run=0` (or `advance=0`) turns the run loop off for sim testing. Interfaces for the economy and renderer
+are documented at the top of `src/run/run.js` and `src/meta/meta.js`.
+
 ## Tests
 
 ```sh
 node tools/test-maze.mjs                                   # maze generator checks (Node only)
+node tools/test-meta.mjs                                   # meta progression and run loop checks (Node only)
 node tools/learning-test.mjs --seconds 240 --seeds 1,2,3   # does evolution learn? (needs Playwright + Chromium)
 ```
 
@@ -43,5 +54,7 @@ index.html, bench.html   entry pages (import map -> vendor/three)
 src/config.js            every tuning number
 src/sim/                 simulation (maze.js, genome.js, evolution.js are pure JS; gpu.js, shaders.js, simulation.js use three.js)
 src/render/              debug view and camera; the styled view replaces debugView.js
+src/run/                 run loop (run.js, pure JS), lab / summary / in-run screens (ui.js, run.css), install.js glue
+src/meta/                persistence (store.js), research upgrades and their tuning (upgrades.js), meta.js, seed.js
 tools/                   static server, maze tests, learning test
 ```
