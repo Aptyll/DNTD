@@ -21,6 +21,7 @@ import { GENES } from './sim/genome.js';
 import { DebugView, VIEW_MODES } from './render/debugView.js';
 import { CameraControls } from './render/cameraControls.js';
 import { installRun } from './run/install.js';
+import { installEconomy, fitControls } from './economy/index.js';
 
 const params = new URLSearchParams(location.search);
 const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
@@ -60,6 +61,7 @@ const sim = new Simulation(renderer, { unitSide, evolution, caps, seed: opts.see
 sim.setActiveUnits(opts.units);
 const view = new DebugView(renderer);
 const controls = new CameraControls(canvas);
+const eco = installEconomy({ renderer, sim, canvas, getCamera: () => controls.camera });
 
 const state = {
   paused: false,
@@ -79,7 +81,7 @@ function loadMaze(n, seed = opts.seed) {
   state.genMs = performance.now() - t0;
   sim.loadMaze(maze);
   view.setMaze(sim);
-  controls.fit(maze.width, maze.height);
+  fitControls(controls, eco.bounds(maze), canvas); // maze plus the safe zone on its left
   state.mazeNumber = n;
   state.mazeStartTick = sim.tick;
 }
@@ -106,7 +108,7 @@ window.addEventListener('keydown', (e) => {
     view.cycleMode(e.shiftKey ? -1 : 1);
   } else if (e.key === ' ') state.paused = !state.paused;
   else if (e.key === 'l' || e.key === 'L') view.colorByLineage = !view.colorByLineage;
-  else if (e.key === 'f' || e.key === 'F') controls.fit(sim.maze.width, sim.maze.height);
+  else if (e.key === 'f' || e.key === 'F') fitControls(controls, eco.bounds(), canvas);
   else if ((e.key === 'n' || e.key === 'N') && !runLoop?.run.active) loadMaze(state.mazeNumber + 1);
   else if (e.key === ']') sim.setActiveUnits(sim.activeUnits * 2);
   else if (e.key === '[') sim.setActiveUnits(Math.max(256, sim.activeUnits / 2));
@@ -167,8 +169,10 @@ function frame(now) {
   state.stepMs = ticks ? (performance.now() - t0) / ticks : state.stepMs; // CPU-side submit time only
   if (runLoop) runLoop.frame(dt, ticks);
 
+  eco.update(now);
   controls.update(dt);
   view.render(sim, controls.camera, controls.pixelsPerCell);
+  eco.render(now);
   if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) updateHud();
   requestAnimationFrame(frame);
 }
@@ -200,5 +204,5 @@ function bar(t) {
 }
 
 // Exposed for headless tests and console poking.
-window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, run: runLoop?.run, meta: runLoop?.meta };
+window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco };
 requestAnimationFrame(frame);

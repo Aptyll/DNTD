@@ -86,6 +86,45 @@ export const CONFIG = {
 
   // How often (ticks) the CPU checks the GPU for a unit at the exit.
   winCheckInterval: 6,
+
+  // Economy and safe zone (src/economy/). Starting guesses from the GDD, to tune in playtests.
+  economy: {
+    startingEnergy: 150,
+    harvestInterval: 0.5, // seconds of sim time between GPU income readbacks (walls dug, turrets killed)
+    rewards: {
+      // Per wall cell dug. The GDD guessed 1 and 4, but a 16K swarm digs thousands of cells a
+      // minute and that drowned every other source (tools/economy-check.mjs), hence 50x less.
+      soft: 0.02,
+      hard: 0.08,
+      turretPerMaze: 150, // bounty per turret destroyed, times maze number
+      clearPerMaze: 100, // per maze cleared, times maze number
+      fastClearSeconds: 60,
+      fastClearMult: 1.5,
+    },
+    // Generator types. Income is linear in level while upgrade cost grows geometrically, so
+    // each upgrade pays back more slowly (the GDD's diminishing returns).
+    generators: {
+      basic: { name: 'Generator', incomePerLevel: 2, buildCost: 100, upgradeCost: 120, upgradeGrowth: 1.6, maxLevel: 5 },
+      tier2: { name: 'Reactor', incomePerLevel: 7, buildCost: 450, upgradeCost: 520, upgradeGrowth: 1.6, maxLevel: 5 },
+      tier3: { name: 'Lattice', incomePerLevel: 20, buildCost: 1500, upgradeCost: 1700, upgradeGrowth: 1.6, maxLevel: 5 },
+    },
+    payoutInterval: 2.0, // generators pay out in visible pulses this often (seconds)
+    grid: 3, // safe zone is a grid x grid layout of plots
+    plots: 4, // how many generators can stand at once (meta upgrades may raise it)
+    safeZoneFrac: 0.34, // safe zone side as a fraction of maze height
+    sendUnits: { batch: 4096, baseCost: 60, purchaseGrowth: 1.12, mazeGrowth: 0.1 },
+    traits: {
+      maxLevel: 5,
+      baseCost: 80,
+      costGrowth: 1.7,
+      speedPerLevel: 0.15, // +15% speed
+      armorPerLevel: 1, // +1 HP
+      jawsDigPerLevel: 0.6, // +60% dig strength
+      jawsHardPerLevel: 0.15, // hard tissue and turrets dig closer to full speed
+      staminaPerLevel: 0.25, // +25% energy
+      voicePerLevel: 0.5, // +50% pheromone laid
+    },
+  },
 };
 
 // Size of maze number n (1-based).
