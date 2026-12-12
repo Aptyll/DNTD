@@ -90,3 +90,24 @@ any per-tile look belong in the view's shaders.
   falls back to half floats (less precise above roughly 100K units).
 - Generating a 1000 x 1000 maze takes about 0.4 s on the CPU (Node, this machine). Moving it to a
   worker would hide that behind the flip animation.
+
+## First real-GPU benchmark (2026-12-12)
+
+Noah's machine: Intel Iris Xe (integrated laptop GPU), Chrome via ANGLE/D3D11. Measured with the same
+method as `bench.html` (60 ticks after a 90-tick warm-up, forced GPU sync), run from the deployed page
+while the browser pane was in the background, so treat it as approximate.
+
+| maze | cells | units | sim tick (ms) |
+|---|---|---|---|
+| 1 | 128 x 128 | 16,384 | 0.85 |
+| 1 | 128 x 128 | 262,144 | 4.95 |
+| 6 | 391 x 391 | 262,144 | 5.61 |
+| 11 | 1000 x 1000 | 262,144 | 11.0 |
+| 11 | 1000 x 1000 | 524,176 | 16.4 |
+| 11 | 1000 x 1000 | 1,048,576 | 27.1 |
+
+Reading: units cost roughly 20 ms per million per tick and a full 1000 x 1000 maze about 6 ms per tick
+on this GPU. At 30 ticks per second, 262K units at maze 11 uses about a third of the GPU; 1M units
+does not fit. On integrated GPUs the low tier (262K) is the realistic ceiling until the per-cell passes
+are optimised (candidates: compute turret damage only near turrets instead of looping all turrets in
+every cell, and update pheromone and threat at half rate). Dedicated GPUs are untested.
