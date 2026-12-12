@@ -1,0 +1,354 @@
+// GLSL for the simulation passes. GLSL ES 3.00 (WebGL2). GLSL_COMMON from gpu.js is prepended.
+//
+// Texture layouts (all RGBA float, one texel per cell / unit / lineage / turret):
+//   world   (maze W x H):  R cell type (0 open, 1 soft, 2 hard, 3 border, 4 turret), G hp, B dug flag (1 = was wall), A unused
+//   fields  (maze W x H):  R pheromone, G damage this tick, B exit scent, A turret threat
+//   info    (maze W x H):  R progress to exit (0..1, static, fitness only), G zone (0 none, 1 spawn, 2 exit)
+//   deposit (maze W x H):  R pheromone laid, G dig damage, B unit count  (cleared and re-scattered every tick)
+//   unitsA  (S x S):       R x, G y (cell units), B heading (radians), A energy
+//   unitsB  (S x S):       R version * 256 + lineage, G hp (0 = never spawned, -1 = died this tick), B best progress, A action (0 move, 1 dig, 2 blocked)
+//   genome  (3 x L):       texel 0 = genes 0-3, texel 1 = genes 4-7, texel 2 R = lineage version
+//   cdf     (L x 1):       R cumulative respawn probability
+//   turretDefs  (T x 1):   R x, G y, B type (0 sentinel, 1 pulse), A range
+//   turretState (T x 1):   R alive, G seconds since last shot, B,A target x,y
+//   fitnessSum/Max (L x 1): R best progress at death (sum or max), G deaths, B units that reached the exit
+
+export const COPY_FRAG = /* glsl */ `
+uniform sampler2D uSrc;
+out vec4 outColor;
+void main() { outColor = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
+`;
+
+export const WORLD_FRAG = /* glsl */ `
+uniform sampler2D uWorld;
+uniform sampler2D uDeposit;
+uniform float uHardFactor;
+out vec4 outWorld;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  vec4 w = texelFetch(uWorld, c, 0);
+  int t = int(w.r + 0.5);
+  float dig = texelFetch(uDeposit, c, 0).g;
+  if ((t == 1 || t == 2 || t == 4) && dig > 0.0) {
+    w.g -= dig * (t == 1 ? 1.0 : uHardFactor);
+    if (w.g <= 0.0) w = vec4(0.0, 0.0, 1.0, 0.0);
+  }
+  outWorld = w;
+}
+`;
+
+export const TURRET_FRAG = /* glsl */ `
+uniform sampler2D uTurretState;
+uniform sampler2D uTurretDefs;
+uniform sampler2D uWorld;
+uniform sampler2D uDeposit;
+uniform int uTurretCount;
+uniform ivec2 uSize;
+uniform float uDt;
+uniform vec4 uSentinel; // range, period, blast radius, damage
+uniform vec4 uPulse;    // range, period, speed, width
+out vec4 outState;
+void main() {
+  int i = int(gl_FragCoord.x);
+  if (i >= uTurretCount) { outState = vec4(0.0); return; }
+  vec4 s = texelFetch(uTurretState, ivec2(i, 0), 0);
+  vec4 d = texelFetch(uTurretDefs, ivec2(i, 0), 0);
+  ivec2 home = ivec2(d.xy);
+  bool alive = int(texelFetch(uWorld, home, 0).r + 0.5) == 4;
+  if (!alive) { outState = vec4(0.0, 1e6, d.xy + 0.5); return; }
+  float t = s.g + uDt;
+  if (d.z < 0.5) {
+    // Sentinel: when ready, fire at the densest spot in range (sampled every 2 cells).
+    if (t >= uSentinel.y) {
+      int R = int(d.w);
+      float best = 0.0;
+      vec2 bp = s.zw;
+      for (int dy = -R; dy <= R; dy += 2) {
+        for (int dx = -R; dx <= R; dx += 2) {
+          if (dx * dx + dy * dy > R * R) continue;
+          ivec2 p = home + ivec2(dx, dy);
+          if (p.x < 0 || p.y < 0 || p.x >= uSize.x || p.y >= uSize.y) continue;
+          float den = texelFetch(uDeposit, p, 0).b;
+          if (den > best) { best = den; bp = vec2(p) + 0.5; }
+        }
+      }
+      if (best > 0.0) { t = 0.0; s.zw = bp; } else { t = uSentinel.y; }
+    }
+  } else {
+    // Pulse: an expanding ring every period.
+    if (t >= uPulse.y) t = 0.0;
+    s.zw = d.xy + 0.5;
+  }
+  outState = vec4(1.0, t, s.zw);
+}
+`;
+
+export const FIELDS_FRAG = /* glsl */ `
+uniform sampler2D uFields;
+uniform sampler2D uWorld;
+uniform sampler2D uDeposit;
+uniform sampler2D uInfo;
+uniform sampler2D uTurretState;
+uniform sampler2D uTurretDefs;
+uniform ivec2 uSize;
+uniform int uTurretCount;
+uniform float uDt;
+uniform float uScentDecay;
+uniform float uEvaporation;
+uniform float uDiffusion;
+uniform float uThreatDecay;
+uniform vec4 uSentinel; // range, period, blast radius, damage
+uniform vec4 uPulse;    // range, period, speed, width
+uniform float uPulseDamage;
+out vec4 outFields;
+
+vec4 F(ivec2 c) { return texelFetch(uFields, clamp(c, ivec2(0), uSize - 1), 0); }
+
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  int t = int(texelFetch(uWorld, c, 0).r + 0.5);
+  bool open = t == 0;
+  vec4 f = F(c);
+  vec4 fl = F(c + ivec2(-1, 0));
+  vec4 fr = F(c + ivec2(1, 0));
+  vec4 fd = F(c + ivec2(0, -1));
+  vec4 fu = F(c + ivec2(0, 1));
+
+  float pher = 0.0;
+  if (open) {
+    float avg = 0.25 * (fl.r + fr.r + fd.r + fu.r);
+    pher = mix(f.r, avg, uDiffusion) * uEvaporation + texelFetch(uDeposit, c, 0).r;
+  }
+
+  float zone = texelFetch(uInfo, c, 0).g;
+  float scent = 0.0;
+  if (zone > 1.5) scent = 1.0;
+  else if (open) scent = max(max(fl.b, fr.b), max(fd.b, fu.b)) * uScentDecay;
+
+  float threat = 0.0;
+  if (t == 4) threat = 1.0;
+  else if (open) threat = max(max(fl.a, fr.a), max(fd.a, fu.a)) * uThreatDecay;
+
+  float dmg = 0.0;
+  vec2 p = vec2(c) + 0.5;
+  for (int i = 0; i < uTurretCount; i++) {
+    vec4 s = texelFetch(uTurretState, ivec2(i, 0), 0);
+    if (s.r < 0.5) continue;
+    vec4 d = texelFetch(uTurretDefs, ivec2(i, 0), 0);
+    if (d.z < 0.5) {
+      if (s.g < uDt * 0.5 && distance(p, s.zw) <= uSentinel.z) dmg += uSentinel.w;
+    } else {
+      float r = s.g * uPulse.z;
+      if (r <= d.w && abs(distance(p, d.xy + 0.5) - r) < uPulse.w) dmg += uPulseDamage;
+    }
+  }
+  outFields = vec4(pher, dmg, scent, threat);
+}
+`;
+
+export const UNITS_FRAG = /* glsl */ `
+uniform sampler2D uUnitsA;
+uniform sampler2D uUnitsB;
+uniform sampler2D uWorld;
+uniform sampler2D uFields;
+uniform sampler2D uInfo;
+uniform sampler2D uGenome;
+uniform sampler2D uCdf;
+uniform ivec2 uSize;
+uniform int uUnitSide;
+uniform int uActive;
+uniform int uLineages;
+uniform uint uTick;
+uniform uint uSeed;
+uniform vec4 uSpawn;      // x0, y0, x1, y1
+uniform float uSpeed;
+uniform float uLook;
+uniform float uMaxEnergy;
+uniform float uMoveCost;
+uniform float uDigCost;
+uniform float uMaxHp;
+uniform float uScentK;    // -1 / log(decay): converts log(scent) to cells
+uniform float uScentRange;
+layout(location = 0) out vec4 outA;
+layout(location = 1) out vec4 outB;
+
+const float PI = 3.14159265;
+const float STEP = PI / 4.0;
+
+ivec2 cellOf(vec2 p) { return clamp(ivec2(floor(p)), ivec2(0), uSize - 1); }
+int typeAt(vec2 p) { return int(texelFetch(uWorld, cellOf(p), 0).r + 0.5); }
+// Exit scent as "cells of range left": 0 when too faint to sense, up to uScentRange at the exit.
+float scentAt(vec4 f) {
+  if (f.b <= 0.0) return 0.0;
+  return max(0.0, uScentRange + log(f.b) * uScentK);
+}
+
+int sampleLineage(float u) {
+  int lo = 0;
+  int hi = uLineages - 1;
+  for (int k = 0; k < 10; k++) {
+    if (lo >= hi) break;
+    int mid = (lo + hi) / 2;
+    if (texelFetch(uCdf, ivec2(mid, 0), 0).r < u) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+
+void main() {
+  ivec2 uc = ivec2(gl_FragCoord.xy);
+  int id = uc.y * uUnitSide + uc.x;
+  if (id >= uActive) { outA = vec4(0.0); outB = vec4(0.0); return; }
+  uint uid = uint(id);
+  vec4 A = texelFetch(uUnitsA, uc, 0);
+  vec4 B = texelFetch(uUnitsB, uc, 0);
+
+  int lineage = int(mod(B.x, 256.0) + 0.5);
+  float version = floor(B.x / 256.0 + 0.001);
+  bool stale = B.y > 0.0 && texelFetch(uGenome, ivec2(2, lineage), 0).r != version;
+
+  if (B.y <= 0.0 || stale) {
+    // Respawn at the spawn gate with a lineage drawn from the respawn distribution.
+    int lin = sampleLineage(rand3(uid, uTick, uSeed));
+    float ver = texelFetch(uGenome, ivec2(2, lin), 0).r;
+    vec2 pos = vec2(mix(uSpawn.x, uSpawn.z, rand3(uid, uTick, uSeed + 1u)),
+                    mix(uSpawn.y, uSpawn.w, rand3(uid, uTick, uSeed + 2u)));
+    float heading = (rand3(uid, uTick, uSeed + 3u) - 0.5) * PI * 0.8;
+    float energy = uMaxEnergy * (0.7 + 0.3 * rand3(uid, uTick, uSeed + 4u));
+    float prog = texelFetch(uInfo, cellOf(pos), 0).r;
+    outA = vec4(pos, heading, energy);
+    outB = vec4(ver * 256.0 + float(lin), uMaxHp, prog, 0.0);
+    return;
+  }
+
+  vec4 g0 = texelFetch(uGenome, ivec2(0, lineage), 0); // seek, flock, flee, hug
+  vec4 g1 = texelFetch(uGenome, ivec2(1, lineage), 0); // dig, wander, persist, lay
+
+  vec2 pos = A.xy;
+  float heading = A.z;
+  vec4 fHere = texelFetch(uFields, cellOf(pos), 0);
+  float scentHere = scentAt(fHere);
+  float pherHere = log(1.0 + 10.0 * fHere.r);
+
+  // Score five candidate directions: -90, -45, 0, +45, +90 degrees.
+  float bestScore = -1e9;
+  int bestK = 0;
+  bool bestBlocked = false;
+  for (int k = -2; k <= 2; k++) {
+    float a = heading + float(k) * STEP;
+    vec2 dir = vec2(cos(a), sin(a));
+    vec2 q = pos + dir * uLook;
+    int ct = typeAt(q);
+    bool blocked = ct != 0;
+    float score = g1.z * cos(float(k) * STEP)
+                + g1.y * (rand3(uid, uTick, uSeed + 10u + uint(k + 2)) - 0.5) * 2.0;
+    if (!blocked) {
+      vec4 fq = texelFetch(uFields, cellOf(q), 0);
+      score += g0.x * clamp(scentAt(fq) - scentHere, -2.0, 2.0);
+      score += g0.y * (log(1.0 + 10.0 * fq.r) - pherHere);
+      score -= g0.z * (fq.a - fHere.a) * 4.0;
+      vec2 right = vec2(cos(a - PI * 0.5), sin(a - PI * 0.5));
+      score += g0.w * (typeAt(q + right * uLook) != 0 ? 1.0 : 0.0);
+    } else {
+      bool diggable = ct == 1 || ct == 2 || ct == 4;
+      score += diggable ? (g1.x - 1.0) : -100.0;
+    }
+    if (score > bestScore) { bestScore = score; bestK = k; bestBlocked = blocked; }
+  }
+
+  // Turn at most 45 degrees per tick.
+  int turn = clamp(bestK, -1, 1);
+  heading = mod(heading + float(turn) * STEP + PI, 2.0 * PI) - PI;
+  vec2 dir = vec2(cos(heading), sin(heading));
+
+  float energy = A.w;
+  float action = 0.0;
+  if (bestBlocked && abs(bestK) <= 1) {
+    int ct = typeAt(pos + dir * uLook);
+    if (ct == 1 || ct == 2 || ct == 4) { action = 1.0; energy -= uDigCost; }
+    else { action = 2.0; energy -= uMoveCost; }
+  } else if (abs(bestK) <= 1) {
+    // Move, sliding along walls when the diagonal step is blocked.
+    vec2 q = pos + dir * uSpeed;
+    if (typeAt(q) == 0) pos = q;
+    else if (typeAt(vec2(q.x, pos.y)) == 0) pos.x = q.x;
+    else if (typeAt(vec2(pos.x, q.y)) == 0) pos.y = q.y;
+    else action = 2.0;
+    energy -= uMoveCost;
+  } else {
+    energy -= uMoveCost; // turning on the spot
+  }
+
+  vec4 fNow = texelFetch(uFields, cellOf(pos), 0);
+  vec4 info = texelFetch(uInfo, cellOf(pos), 0);
+  float hp = B.y - fNow.g;
+  float best = max(B.z, info.r);
+  if (info.g > 1.5) { best = 1.0; hp = -1.0; }        // reached the exit
+  else if (energy <= 0.0 || hp <= 0.0) { hp = -1.0; } // died this tick
+
+  outA = vec4(pos, heading, energy);
+  outB = vec4(B.x, hp, best, action);
+}
+`;
+
+// Scatter: each live unit adds to the deposit texture. Mode 0 = its own cell (pheromone,
+// unit count); mode 1 = the cell it is digging.
+export const DEPOSIT_VERT = /* glsl */ `
+uniform sampler2D uUnitsA;
+uniform sampler2D uUnitsB;
+uniform sampler2D uGenome;
+uniform ivec2 uSize;
+uniform int uUnitSide;
+uniform int uMode;
+uniform float uLook;
+uniform float uLay;
+uniform float uDig;
+out vec4 vValue;
+void main() {
+  int id = gl_VertexID;
+  ivec2 uc = ivec2(id % uUnitSide, id / uUnitSide);
+  vec4 A = texelFetch(uUnitsA, uc, 0);
+  vec4 B = texelFetch(uUnitsB, uc, 0);
+  gl_PointSize = 1.0;
+  vValue = vec4(0.0);
+  gl_Position = vec4(2.0, 2.0, 0.0, 1.0); // off-screen unless placed below
+  if (B.y <= 0.0) return;
+  vec2 cell;
+  if (uMode == 0) {
+    int lineage = int(mod(B.x, 256.0) + 0.5);
+    float lay = texelFetch(uGenome, ivec2(1, lineage), 0).w;
+    cell = floor(A.xy);
+    vValue = vec4(uLay * lay, 0.0, 1.0, 0.0);
+  } else {
+    if (B.w < 0.5 || B.w > 1.5) return;
+    cell = floor(A.xy + vec2(cos(A.z), sin(A.z)) * uLook);
+    vValue = vec4(0.0, uDig, 0.0, 0.0);
+  }
+  gl_Position = vec4((cell + 0.5) / vec2(uSize) * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+// Scatter: each unit that died this tick reports its best progress to its lineage's texel.
+export const FITNESS_VERT = /* glsl */ `
+uniform sampler2D uUnitsB;
+uniform int uUnitSide;
+uniform int uLineages;
+out vec4 vValue;
+void main() {
+  int id = gl_VertexID;
+  ivec2 uc = ivec2(id % uUnitSide, id / uUnitSide);
+  vec4 B = texelFetch(uUnitsB, uc, 0);
+  gl_PointSize = 1.0;
+  vValue = vec4(0.0);
+  gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+  if (B.y > -0.5 || B.y < -1.5) return;
+  int lineage = int(mod(B.x, 256.0) + 0.5);
+  vValue = vec4(B.z, 1.0, B.z >= 1.0 ? 1.0 : 0.0, 0.0);
+  gl_Position = vec4((float(lineage) + 0.5) / float(uLineages) * 2.0 - 1.0, 0.0, 0.0, 1.0);
+}
+`;
+
+export const SCATTER_FRAG = /* glsl */ `
+in vec4 vValue;
+out vec4 outColor;
+void main() { outColor = vValue; }
+`;

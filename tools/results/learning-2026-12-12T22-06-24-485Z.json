@@ -1,0 +1,5613 @@
+{
+ "seconds": 180,
+ "seeds": [
+  4,
+  5,
+  6
+ ],
+ "extra": "",
+ "results": [
+  {
+   "c": "c",
+   "seed": 5,
+   "url": "http://localhost:8132/index.html?genome=random&evolve=1&seed=5&fast=10&advance=0",
+   "errors": [],
+   "rounds": [
+    {
+     "round": 0,
+     "tick": 60,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 1,
+     "tick": 130,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 2,
+     "tick": 180,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 3,
+     "tick": 240,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 4,
+     "tick": 300,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 5,
+     "tick": 360,
+     "maze": 1,
+     "mean": 0.3700159539779027,
+     "max": 0.449760764837265,
+     "exits": 0,
+     "best": 0.48947370052337646,
+     "deaths": 6
+    },
+    {
+     "round": 6,
+     "tick": 420,
+     "maze": 1,
+     "mean": 0.27001493865517295,
+     "max": 0.6124401688575745,
+     "exits": 0,
+     "best": 0.6267942786216736,
+     "deaths": 157
+    },
+    {
+     "round": 7,
+     "tick": 490,
+     "maze": 1,
+     "mean": 0.14095451193735353,
+     "max": 0.679425835609436,
+     "exits": 0,
+     "best": 0.5484928488731384,
+     "deaths": 5530
+    },
+    {
+     "round": 8,
+     "tick": 540,
+     "maze": 1,
+     "mean": 0.14875521875768993,
+     "max": 0.6698564887046814,
+     "exits": 0,
+     "best": 0.5094609260559082,
+     "deaths": 4853
+    },
+    {
+     "round": 9,
+     "tick": 610,
+     "maze": 1,
+     "mean": 0.15445535524861514,
+     "max": 0.7272727489471436,
+     "exits": 0,
+     "best": 0.5037176609039307,
+     "deaths": 3898
+    },
+    {
+     "round": 10,
+     "tick": 670,
+     "maze": 1,
+     "mean": 0.11825017120156969,
+     "max": 0.20574162900447845,
+     "exits": 0,
+     "best": 0.5037176609039307,
+     "deaths": 35
+    },
+    {
+     "round": 11,
+     "tick": 730,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.5037176609039307,
+     "deaths": 0
+    },
+    {
+     "round": 12,
+     "tick": 790,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.5037176609039307,
+     "deaths": 0
+    },
+    {
+     "round": 13,
+     "tick": 840,
+     "maze": 1,
+     "mean": 0.34012897507004114,
+     "max": 0.6411483287811279,
+     "exits": 0,
+     "best": 0.5081825256347656,
+     "deaths": 23
+    },
+    {
+     "round": 14,
+     "tick": 910,
+     "maze": 1,
+     "mean": 0.29068958305260717,
+     "max": 0.8181818127632141,
+     "exits": 0,
+     "best": 0.5390732884407043,
+     "deaths": 850
+    },
+    {
+     "round": 15,
+     "tick": 970,
+     "maze": 1,
+     "mean": 0.3536270186179686,
+     "max": 1,
+     "exits": 1,
+     "best": 1.0047847032546997,
+     "deaths": 1783
+    },
+    {
+     "round": 16,
+     "tick": 1040,
+     "maze": 1,
+     "mean": 0.37308868779166937,
+     "max": 1,
+     "exits": 7,
+     "best": 0.8284090757369995,
+     "deaths": 2123
+    },
+    {
+     "round": 17,
+     "tick": 1090,
+     "maze": 1,
+     "mean": 0.3910442900671293,
+     "max": 1,
+     "exits": 11,
+     "best": 0.9509569406509399,
+     "deaths": 1748
+    },
+    {
+     "round": 18,
+     "tick": 1150,
+     "maze": 1,
+     "mean": 0.4020780289874357,
+     "max": 1,
+     "exits": 8,
+     "best": 1.25,
+     "deaths": 816
+    },
+    {
+     "round": 19,
+     "tick": 1210,
+     "maze": 1,
+     "mean": 0.395834958883094,
+     "max": 1,
+     "exits": 11,
+     "best": 1.25,
+     "deaths": 366
+    },
+    {
+     "round": 20,
+     "tick": 1270,
+     "maze": 1,
+     "mean": 0.43914572462834267,
+     "max": 1,
+     "exits": 46,
+     "best": 1.25,
+     "deaths": 302
+    },
+    {
+     "round": 21,
+     "tick": 1320,
+     "maze": 1,
+     "mean": 0.5473684179477203,
+     "max": 1,
+     "exits": 235,
+     "best": 1.25,
+     "deaths": 780
+    },
+    {
+     "round": 22,
+     "tick": 1390,
+     "maze": 1,
+     "mean": 0.5266478432022595,
+     "max": 1,
+     "exits": 554,
+     "best": 1.25,
+     "deaths": 2219
+    },
+    {
+     "round": 23,
+     "tick": 1460,
+     "maze": 1,
+     "mean": 0.5428271131966759,
+     "max": 1,
+     "exits": 774,
+     "best": 1.25,
+     "deaths": 3001
+    },
+    {
+     "round": 24,
+     "tick": 1510,
+     "maze": 1,
+     "mean": 0.4966215040869786,
+     "max": 1,
+     "exits": 404,
+     "best": 1.25,
+     "deaths": 2813
+    },
+    {
+     "round": 25,
+     "tick": 1560,
+     "maze": 1,
+     "mean": 0.5142126988233462,
+     "max": 1,
+     "exits": 262,
+     "best": 1.25,
+     "deaths": 2113
+    },
+    {
+     "round": 26,
+     "tick": 1620,
+     "maze": 1,
+     "mean": 0.5173931113389563,
+     "max": 1,
+     "exits": 175,
+     "best": 1.25,
+     "deaths": 1413
+    },
+    {
+     "round": 27,
+     "tick": 1690,
+     "maze": 1,
+     "mean": 0.613123692744963,
+     "max": 1,
+     "exits": 213,
+     "best": 1.25,
+     "deaths": 819
+    },
+    {
+     "round": 28,
+     "tick": 1750,
+     "maze": 1,
+     "mean": 0.7859914780367078,
+     "max": 1,
+     "exits": 495,
+     "best": 1.25,
+     "deaths": 889
+    },
+    {
+     "round": 29,
+     "tick": 1810,
+     "maze": 1,
+     "mean": 0.7740251468783079,
+     "max": 1,
+     "exits": 820,
+     "best": 1.25,
+     "deaths": 1517
+    },
+    {
+     "round": 30,
+     "tick": 1870,
+     "maze": 1,
+     "mean": 0.7195318193688888,
+     "max": 1,
+     "exits": 936,
+     "best": 1.25,
+     "deaths": 2062
+    },
+    {
+     "round": 31,
+     "tick": 1930,
+     "maze": 1,
+     "mean": 0.6934776874555295,
+     "max": 1,
+     "exits": 901,
+     "best": 1.25,
+     "deaths": 2264
+    },
+    {
+     "round": 32,
+     "tick": 1990,
+     "maze": 1,
+     "mean": 0.6727477623109844,
+     "max": 1,
+     "exits": 780,
+     "best": 1.25,
+     "deaths": 2287
+    },
+    {
+     "round": 33,
+     "tick": 2050,
+     "maze": 1,
+     "mean": 0.6899212986328767,
+     "max": 1,
+     "exits": 559,
+     "best": 1.25,
+     "deaths": 1674
+    },
+    {
+     "round": 34,
+     "tick": 2120,
+     "maze": 1,
+     "mean": 0.7414850073280626,
+     "max": 1,
+     "exits": 491,
+     "best": 1.25,
+     "deaths": 1181
+    },
+    {
+     "round": 35,
+     "tick": 2170,
+     "maze": 1,
+     "mean": 0.7382493808262927,
+     "max": 1,
+     "exits": 439,
+     "best": 1.25,
+     "deaths": 1088
+    },
+    {
+     "round": 36,
+     "tick": 2230,
+     "maze": 1,
+     "mean": 0.7742141669889107,
+     "max": 1,
+     "exits": 281,
+     "best": 1.25,
+     "deaths": 539
+    },
+    {
+     "round": 37,
+     "tick": 2290,
+     "maze": 1,
+     "mean": 0.6882558391159846,
+     "max": 1,
+     "exits": 261,
+     "best": 1.25,
+     "deaths": 563
+    },
+    {
+     "round": 38,
+     "tick": 2350,
+     "maze": 1,
+     "mean": 0.7491105308315154,
+     "max": 1,
+     "exits": 361,
+     "best": 1.25,
+     "deaths": 663
+    },
+    {
+     "round": 39,
+     "tick": 2410,
+     "maze": 1,
+     "mean": 0.7136618375954543,
+     "max": 1,
+     "exits": 335,
+     "best": 1.25,
+     "deaths": 676
+    },
+    {
+     "round": 40,
+     "tick": 2470,
+     "maze": 1,
+     "mean": 0.73392760424148,
+     "max": 1,
+     "exits": 358,
+     "best": 1.25,
+     "deaths": 701
+    },
+    {
+     "round": 41,
+     "tick": 2530,
+     "maze": 1,
+     "mean": 0.7040339640595696,
+     "max": 1,
+     "exits": 260,
+     "best": 1.25,
+     "deaths": 594
+    },
+    {
+     "round": 42,
+     "tick": 2590,
+     "maze": 1,
+     "mean": 0.7486274766138497,
+     "max": 1,
+     "exits": 439,
+     "best": 1.25,
+     "deaths": 814
+    },
+    {
+     "round": 43,
+     "tick": 2640,
+     "maze": 1,
+     "mean": 0.6847359979370885,
+     "max": 1,
+     "exits": 403,
+     "best": 1.25,
+     "deaths": 1038
+    },
+    {
+     "round": 44,
+     "tick": 2700,
+     "maze": 1,
+     "mean": 0.7604762733415076,
+     "max": 1,
+     "exits": 409,
+     "best": 1.25,
+     "deaths": 827
+    },
+    {
+     "round": 45,
+     "tick": 2760,
+     "maze": 1,
+     "mean": 0.765825141878689,
+     "max": 1,
+     "exits": 384,
+     "best": 1.25,
+     "deaths": 731
+    },
+    {
+     "round": 46,
+     "tick": 2820,
+     "maze": 1,
+     "mean": 0.7803516830959712,
+     "max": 1,
+     "exits": 346,
+     "best": 1.25,
+     "deaths": 631
+    },
+    {
+     "round": 47,
+     "tick": 2880,
+     "maze": 1,
+     "mean": 0.7261841851705606,
+     "max": 1,
+     "exits": 284,
+     "best": 1.25,
+     "deaths": 589
+    },
+    {
+     "round": 48,
+     "tick": 2940,
+     "maze": 1,
+     "mean": 0.7418454717674464,
+     "max": 1,
+     "exits": 269,
+     "best": 1.25,
+     "deaths": 547
+    },
+    {
+     "round": 49,
+     "tick": 3010,
+     "maze": 1,
+     "mean": 0.7549510879779425,
+     "max": 1,
+     "exits": 197,
+     "best": 1.25,
+     "deaths": 381
+    },
+    {
+     "round": 50,
+     "tick": 3060,
+     "maze": 1,
+     "mean": 0.7387714119608043,
+     "max": 1,
+     "exits": 214,
+     "best": 1.25,
+     "deaths": 372
+    },
+    {
+     "round": 51,
+     "tick": 3120,
+     "maze": 1,
+     "mean": 0.6748735173780134,
+     "max": 1,
+     "exits": 221,
+     "best": 1.25,
+     "deaths": 453
+    },
+    {
+     "round": 52,
+     "tick": 3190,
+     "maze": 1,
+     "mean": 0.7069427592378434,
+     "max": 1,
+     "exits": 251,
+     "best": 1.25,
+     "deaths": 482
+    },
+    {
+     "round": 53,
+     "tick": 3240,
+     "maze": 1,
+     "mean": 0.6147771140553316,
+     "max": 1,
+     "exits": 192,
+     "best": 1.25,
+     "deaths": 518
+    },
+    {
+     "round": 54,
+     "tick": 3300,
+     "maze": 1,
+     "mean": 0.5491217238967921,
+     "max": 1,
+     "exits": 148,
+     "best": 1.25,
+     "deaths": 441
+    },
+    {
+     "round": 55,
+     "tick": 3370,
+     "maze": 1,
+     "mean": 0.5903297503110011,
+     "max": 1,
+     "exits": 129,
+     "best": 1.25,
+     "deaths": 351
+    },
+    {
+     "round": 56,
+     "tick": 3430,
+     "maze": 1,
+     "mean": 0.4969980656885757,
+     "max": 1,
+     "exits": 99,
+     "best": 1.25,
+     "deaths": 416
+    },
+    {
+     "round": 57,
+     "tick": 3490,
+     "maze": 1,
+     "mean": 0.5638708234512568,
+     "max": 1,
+     "exits": 120,
+     "best": 1.25,
+     "deaths": 351
+    },
+    {
+     "round": 58,
+     "tick": 3550,
+     "maze": 1,
+     "mean": 0.6008666082557323,
+     "max": 1,
+     "exits": 134,
+     "best": 1.25,
+     "deaths": 339
+    },
+    {
+     "round": 59,
+     "tick": 3620,
+     "maze": 1,
+     "mean": 0.5635041793090824,
+     "max": 1,
+     "exits": 168,
+     "best": 1.25,
+     "deaths": 514
+    },
+    {
+     "round": 60,
+     "tick": 3680,
+     "maze": 1,
+     "mean": 0.5351382192109049,
+     "max": 1,
+     "exits": 199,
+     "best": 1.25,
+     "deaths": 679
+    },
+    {
+     "round": 61,
+     "tick": 3720,
+     "maze": 1,
+     "mean": 0.610815717405958,
+     "max": 1,
+     "exits": 294,
+     "best": 1.25,
+     "deaths": 863
+    },
+    {
+     "round": 62,
+     "tick": 3790,
+     "maze": 1,
+     "mean": 0.6159764826902884,
+     "max": 1,
+     "exits": 323,
+     "best": 1.25,
+     "deaths": 985
+    },
+    {
+     "round": 63,
+     "tick": 3850,
+     "maze": 1,
+     "mean": 0.6767913348335662,
+     "max": 1,
+     "exits": 432,
+     "best": 1.25,
+     "deaths": 1146
+    },
+    {
+     "round": 64,
+     "tick": 3910,
+     "maze": 1,
+     "mean": 0.6798413805201391,
+     "max": 1,
+     "exits": 467,
+     "best": 1.25,
+     "deaths": 1209
+    },
+    {
+     "round": 65,
+     "tick": 3970,
+     "maze": 1,
+     "mean": 0.6687801915790943,
+     "max": 1,
+     "exits": 461,
+     "best": 1.25,
+     "deaths": 1227
+    },
+    {
+     "round": 66,
+     "tick": 4030,
+     "maze": 1,
+     "mean": 0.6873632209835948,
+     "max": 1,
+     "exits": 441,
+     "best": 1.25,
+     "deaths": 1161
+    },
+    {
+     "round": 67,
+     "tick": 4080,
+     "maze": 1,
+     "mean": 0.734508799225726,
+     "max": 1,
+     "exits": 515,
+     "best": 1.25,
+     "deaths": 1175
+    },
+    {
+     "round": 68,
+     "tick": 4150,
+     "maze": 1,
+     "mean": 0.7168568186398245,
+     "max": 1,
+     "exits": 483,
+     "best": 1.25,
+     "deaths": 1170
+    },
+    {
+     "round": 69,
+     "tick": 4210,
+     "maze": 1,
+     "mean": 0.7323295252830214,
+     "max": 1,
+     "exits": 549,
+     "best": 1.25,
+     "deaths": 1266
+    },
+    {
+     "round": 70,
+     "tick": 4260,
+     "maze": 1,
+     "mean": 0.721096815174842,
+     "max": 1,
+     "exits": 536,
+     "best": 1.25,
+     "deaths": 1245
+    },
+    {
+     "round": 71,
+     "tick": 4330,
+     "maze": 1,
+     "mean": 0.7497810557168803,
+     "max": 1,
+     "exits": 461,
+     "best": 1.25,
+     "deaths": 1038
+    },
+    {
+     "round": 72,
+     "tick": 4390,
+     "maze": 1,
+     "mean": 0.7264839099130619,
+     "max": 1,
+     "exits": 370,
+     "best": 1.25,
+     "deaths": 831
+    },
+    {
+     "round": 73,
+     "tick": 4450,
+     "maze": 1,
+     "mean": 0.6638057466297254,
+     "max": 1,
+     "exits": 239,
+     "best": 1.25,
+     "deaths": 548
+    },
+    {
+     "round": 74,
+     "tick": 4510,
+     "maze": 1,
+     "mean": 0.6487739201014241,
+     "max": 1,
+     "exits": 200,
+     "best": 1.25,
+     "deaths": 480
+    },
+    {
+     "round": 75,
+     "tick": 4570,
+     "maze": 1,
+     "mean": 0.6262318198599958,
+     "max": 1,
+     "exits": 224,
+     "best": 1.25,
+     "deaths": 604
+    },
+    {
+     "round": 76,
+     "tick": 4630,
+     "maze": 1,
+     "mean": 0.6247906580683775,
+     "max": 1,
+     "exits": 242,
+     "best": 1.25,
+     "deaths": 640
+    },
+    {
+     "round": 77,
+     "tick": 4690,
+     "maze": 1,
+     "mean": 0.659567405663422,
+     "max": 1,
+     "exits": 345,
+     "best": 1.25,
+     "deaths": 851
+    },
+    {
+     "round": 78,
+     "tick": 4750,
+     "maze": 1,
+     "mean": 0.6171949992253778,
+     "max": 1,
+     "exits": 395,
+     "best": 1.25,
+     "deaths": 1121
+    },
+    {
+     "round": 79,
+     "tick": 4810,
+     "maze": 1,
+     "mean": 0.6652971753875414,
+     "max": 1,
+     "exits": 456,
+     "best": 1.25,
+     "deaths": 1125
+    },
+    {
+     "round": 80,
+     "tick": 4880,
+     "maze": 1,
+     "mean": 0.6439406592220922,
+     "max": 1,
+     "exits": 412,
+     "best": 1.25,
+     "deaths": 1256
+    },
+    {
+     "round": 81,
+     "tick": 4920,
+     "maze": 1,
+     "mean": 0.6222209668675449,
+     "max": 1,
+     "exits": 347,
+     "best": 1.25,
+     "deaths": 1109
+    },
+    {
+     "round": 82,
+     "tick": 4980,
+     "maze": 1,
+     "mean": 0.652522704409744,
+     "max": 1,
+     "exits": 333,
+     "best": 1.25,
+     "deaths": 1002
+    },
+    {
+     "round": 83,
+     "tick": 5050,
+     "maze": 1,
+     "mean": 0.6958291423022162,
+     "max": 1,
+     "exits": 431,
+     "best": 1.25,
+     "deaths": 1018
+    },
+    {
+     "round": 84,
+     "tick": 5110,
+     "maze": 1,
+     "mean": 0.6828468344826435,
+     "max": 1,
+     "exits": 392,
+     "best": 1.25,
+     "deaths": 1014
+    },
+    {
+     "round": 85,
+     "tick": 5170,
+     "maze": 1,
+     "mean": 0.7309311075548155,
+     "max": 1,
+     "exits": 553,
+     "best": 1.25,
+     "deaths": 1130
+    },
+    {
+     "round": 86,
+     "tick": 5220,
+     "maze": 1,
+     "mean": 0.7007452510981409,
+     "max": 1,
+     "exits": 485,
+     "best": 1.25,
+     "deaths": 1198
+    },
+    {
+     "round": 87,
+     "tick": 5280,
+     "maze": 1,
+     "mean": 0.717802438951103,
+     "max": 1,
+     "exits": 417,
+     "best": 1.25,
+     "deaths": 1014
+    },
+    {
+     "round": 88,
+     "tick": 5340,
+     "maze": 1,
+     "mean": 0.7105690901022276,
+     "max": 1,
+     "exits": 354,
+     "best": 1.25,
+     "deaths": 839
+    },
+    {
+     "round": 89,
+     "tick": 5400,
+     "maze": 1,
+     "mean": 0.7131656583475504,
+     "max": 1,
+     "exits": 305,
+     "best": 1.25,
+     "deaths": 678
+    }
+   ],
+   "wins": [
+    {
+     "maze": 1,
+     "ticks": 970,
+     "seconds": 32.333333333333336,
+     "lineage": 88,
+     "round": 15
+    }
+   ],
+   "meanGenome": [
+    1.7592778307641788,
+    -0.43086413477906194,
+    1.4157782569419917,
+    0.3720656691661317,
+    0.481410677237502,
+    0.25788720056371384,
+    1.2075073149533835,
+    0.6161559225430067
+   ]
+  },
+  {
+   "c": "c",
+   "seed": 4,
+   "url": "http://localhost:8132/index.html?genome=random&evolve=1&seed=4&fast=10&advance=0",
+   "errors": [],
+   "rounds": [
+    {
+     "round": 0,
+     "tick": 70,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 1,
+     "tick": 130,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 2,
+     "tick": 190,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 3,
+     "tick": 240,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 4,
+     "tick": 310,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 5,
+     "tick": 370,
+     "maze": 1,
+     "mean": 0.3002456860108809,
+     "max": 0.545945942401886,
+     "exits": 0,
+     "best": 0.5783783197402954,
+     "deaths": 11
+    },
+    {
+     "round": 6,
+     "tick": 430,
+     "maze": 1,
+     "mean": 0.3091216224517363,
+     "max": 0.7027027010917664,
+     "exits": 0,
+     "best": 0.6689189672470093,
+     "deaths": 192
+    },
+    {
+     "round": 7,
+     "tick": 490,
+     "maze": 1,
+     "mean": 0.19757544601900207,
+     "max": 0.9135135412216187,
+     "exits": 0,
+     "best": 0.6681081652641296,
+     "deaths": 5422
+    },
+    {
+     "round": 8,
+     "tick": 540,
+     "maze": 1,
+     "mean": 0.2252292630876869,
+     "max": 0.7135134935379028,
+     "exits": 0,
+     "best": 0.658088207244873,
+     "deaths": 4922
+    },
+    {
+     "round": 9,
+     "tick": 610,
+     "maze": 1,
+     "mean": 0.2845487950254809,
+     "max": 0.7351351380348206,
+     "exits": 0,
+     "best": 0.6462563276290894,
+     "deaths": 3858
+    },
+    {
+     "round": 10,
+     "tick": 670,
+     "maze": 1,
+     "mean": 0.2656597767901771,
+     "max": 0.44324323534965515,
+     "exits": 0,
+     "best": 0.6462563276290894,
+     "deaths": 34
+    },
+    {
+     "round": 11,
+     "tick": 720,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.6462563276290894,
+     "deaths": 0
+    },
+    {
+     "round": 12,
+     "tick": 780,
+     "maze": 1,
+     "mean": 0.6792793273925781,
+     "max": 0.6918919086456299,
+     "exits": 0,
+     "best": 0.6462563276290894,
+     "deaths": 3
+    },
+    {
+     "round": 13,
+     "tick": 840,
+     "maze": 1,
+     "mean": 0.667277852339404,
+     "max": 1,
+     "exits": 25,
+     "best": 0.8273794054985046,
+     "deaths": 112
+    },
+    {
+     "round": 14,
+     "tick": 900,
+     "maze": 1,
+     "mean": 0.5967102937771185,
+     "max": 1,
+     "exits": 173,
+     "best": 0.8509012460708618,
+     "deaths": 884
+    },
+    {
+     "round": 15,
+     "tick": 970,
+     "maze": 1,
+     "mean": 0.5796044592108255,
+     "max": 1,
+     "exits": 413,
+     "best": 1.25,
+     "deaths": 2319
+    },
+    {
+     "round": 16,
+     "tick": 1030,
+     "maze": 1,
+     "mean": 0.5577890922122333,
+     "max": 1,
+     "exits": 409,
+     "best": 1.25,
+     "deaths": 3058
+    },
+    {
+     "round": 17,
+     "tick": 1090,
+     "maze": 1,
+     "mean": 0.5468270971326684,
+     "max": 1,
+     "exits": 242,
+     "best": 1.25,
+     "deaths": 2454
+    },
+    {
+     "round": 18,
+     "tick": 1150,
+     "maze": 1,
+     "mean": 0.5404765027277642,
+     "max": 1,
+     "exits": 118,
+     "best": 1.25,
+     "deaths": 1349
+    },
+    {
+     "round": 19,
+     "tick": 1200,
+     "maze": 1,
+     "mean": 0.5217764341072736,
+     "max": 1,
+     "exits": 83,
+     "best": 1.25,
+     "deaths": 611
+    },
+    {
+     "round": 20,
+     "tick": 1260,
+     "maze": 1,
+     "mean": 0.6826966149681315,
+     "max": 1,
+     "exits": 279,
+     "best": 1.25,
+     "deaths": 619
+    },
+    {
+     "round": 21,
+     "tick": 1330,
+     "maze": 1,
+     "mean": 0.660010598259217,
+     "max": 1,
+     "exits": 528,
+     "best": 1.25,
+     "deaths": 1334
+    },
+    {
+     "round": 22,
+     "tick": 1380,
+     "maze": 1,
+     "mean": 0.6919219250354542,
+     "max": 1,
+     "exits": 826,
+     "best": 1.25,
+     "deaths": 2152
+    },
+    {
+     "round": 23,
+     "tick": 1440,
+     "maze": 1,
+     "mean": 0.662119977731353,
+     "max": 1,
+     "exits": 824,
+     "best": 1.25,
+     "deaths": 2617
+    },
+    {
+     "round": 24,
+     "tick": 1500,
+     "maze": 1,
+     "mean": 0.6329849161071717,
+     "max": 1,
+     "exits": 680,
+     "best": 1.25,
+     "deaths": 2740
+    },
+    {
+     "round": 25,
+     "tick": 1560,
+     "maze": 1,
+     "mean": 0.6306566365723288,
+     "max": 1,
+     "exits": 500,
+     "best": 1.25,
+     "deaths": 2359
+    },
+    {
+     "round": 26,
+     "tick": 1630,
+     "maze": 1,
+     "mean": 0.6757516695603036,
+     "max": 1,
+     "exits": 362,
+     "best": 1.25,
+     "deaths": 1422
+    },
+    {
+     "round": 27,
+     "tick": 1690,
+     "maze": 1,
+     "mean": 0.7631233373574955,
+     "max": 1,
+     "exits": 225,
+     "best": 1.25,
+     "deaths": 523
+    },
+    {
+     "round": 28,
+     "tick": 1740,
+     "maze": 1,
+     "mean": 0.8801613522332106,
+     "max": 1,
+     "exits": 244,
+     "best": 1.25,
+     "deaths": 335
+    },
+    {
+     "round": 29,
+     "tick": 1800,
+     "maze": 1,
+     "mean": 0.8442334575771258,
+     "max": 1,
+     "exits": 313,
+     "best": 1.25,
+     "deaths": 464
+    },
+    {
+     "round": 30,
+     "tick": 1860,
+     "maze": 1,
+     "mean": 0.7972527852654457,
+     "max": 1,
+     "exits": 490,
+     "best": 1.25,
+     "deaths": 850
+    },
+    {
+     "round": 31,
+     "tick": 1920,
+     "maze": 1,
+     "mean": 0.7970317085677316,
+     "max": 1,
+     "exits": 470,
+     "best": 1.25,
+     "deaths": 865
+    },
+    {
+     "round": 32,
+     "tick": 1980,
+     "maze": 1,
+     "mean": 0.7612819572488269,
+     "max": 1,
+     "exits": 481,
+     "best": 1.25,
+     "deaths": 1001
+    },
+    {
+     "round": 33,
+     "tick": 2040,
+     "maze": 1,
+     "mean": 0.756379742121351,
+     "max": 1,
+     "exits": 513,
+     "best": 1.25,
+     "deaths": 1104
+    },
+    {
+     "round": 34,
+     "tick": 2110,
+     "maze": 1,
+     "mean": 0.7242809280979112,
+     "max": 1,
+     "exits": 427,
+     "best": 1.25,
+     "deaths": 1121
+    },
+    {
+     "round": 35,
+     "tick": 2160,
+     "maze": 1,
+     "mean": 0.7108391715320156,
+     "max": 1,
+     "exits": 283,
+     "best": 1.25,
+     "deaths": 857
+    },
+    {
+     "round": 36,
+     "tick": 2220,
+     "maze": 1,
+     "mean": 0.7980067490910491,
+     "max": 1,
+     "exits": 250,
+     "best": 1.25,
+     "deaths": 480
+    },
+    {
+     "round": 37,
+     "tick": 2280,
+     "maze": 1,
+     "mean": 0.8371130175211213,
+     "max": 1,
+     "exits": 278,
+     "best": 1.25,
+     "deaths": 440
+    },
+    {
+     "round": 38,
+     "tick": 2340,
+     "maze": 1,
+     "mean": 0.7614288259648129,
+     "max": 1,
+     "exits": 254,
+     "best": 1.25,
+     "deaths": 457
+    },
+    {
+     "round": 39,
+     "tick": 2400,
+     "maze": 1,
+     "mean": 0.7784136362697767,
+     "max": 1,
+     "exits": 273,
+     "best": 1.25,
+     "deaths": 460
+    },
+    {
+     "round": 40,
+     "tick": 2470,
+     "maze": 1,
+     "mean": 0.8004901646366648,
+     "max": 1,
+     "exits": 222,
+     "best": 1.25,
+     "deaths": 397
+    },
+    {
+     "round": 41,
+     "tick": 2530,
+     "maze": 1,
+     "mean": 0.7501568520175559,
+     "max": 1,
+     "exits": 233,
+     "best": 1.25,
+     "deaths": 448
+    },
+    {
+     "round": 42,
+     "tick": 2590,
+     "maze": 1,
+     "mean": 0.727844769297502,
+     "max": 1,
+     "exits": 194,
+     "best": 1.25,
+     "deaths": 390
+    },
+    {
+     "round": 43,
+     "tick": 2650,
+     "maze": 1,
+     "mean": 0.7443798952431322,
+     "max": 1,
+     "exits": 216,
+     "best": 1.25,
+     "deaths": 428
+    },
+    {
+     "round": 44,
+     "tick": 2710,
+     "maze": 1,
+     "mean": 0.7582997175962177,
+     "max": 1,
+     "exits": 278,
+     "best": 1.25,
+     "deaths": 536
+    },
+    {
+     "round": 45,
+     "tick": 2770,
+     "maze": 1,
+     "mean": 0.7444324297606945,
+     "max": 1,
+     "exits": 263,
+     "best": 1.25,
+     "deaths": 500
+    },
+    {
+     "round": 46,
+     "tick": 2830,
+     "maze": 1,
+     "mean": 0.7374679147237357,
+     "max": 1,
+     "exits": 290,
+     "best": 1.25,
+     "deaths": 621
+    },
+    {
+     "round": 47,
+     "tick": 2890,
+     "maze": 1,
+     "mean": 0.7362483627683922,
+     "max": 1,
+     "exits": 409,
+     "best": 1.25,
+     "deaths": 908
+    },
+    {
+     "round": 48,
+     "tick": 2950,
+     "maze": 1,
+     "mean": 0.7268131765953352,
+     "max": 1,
+     "exits": 444,
+     "best": 1.25,
+     "deaths": 1049
+    },
+    {
+     "round": 49,
+     "tick": 3010,
+     "maze": 1,
+     "mean": 0.7068402364734977,
+     "max": 1,
+     "exits": 375,
+     "best": 1.25,
+     "deaths": 1036
+    },
+    {
+     "round": 50,
+     "tick": 3070,
+     "maze": 1,
+     "mean": 0.7518609848504918,
+     "max": 1,
+     "exits": 438,
+     "best": 1.25,
+     "deaths": 997
+    },
+    {
+     "round": 51,
+     "tick": 3130,
+     "maze": 1,
+     "mean": 0.7563736167204677,
+     "max": 1,
+     "exits": 496,
+     "best": 1.25,
+     "deaths": 1044
+    },
+    {
+     "round": 52,
+     "tick": 3190,
+     "maze": 1,
+     "mean": 0.7353850399360877,
+     "max": 1,
+     "exits": 492,
+     "best": 1.25,
+     "deaths": 1168
+    },
+    {
+     "round": 53,
+     "tick": 3250,
+     "maze": 1,
+     "mean": 0.7342649744147286,
+     "max": 1,
+     "exits": 428,
+     "best": 1.25,
+     "deaths": 1143
+    },
+    {
+     "round": 54,
+     "tick": 3310,
+     "maze": 1,
+     "mean": 0.7624154604473713,
+     "max": 1,
+     "exits": 438,
+     "best": 1.25,
+     "deaths": 1003
+    },
+    {
+     "round": 55,
+     "tick": 3370,
+     "maze": 1,
+     "mean": 0.78150118825658,
+     "max": 1,
+     "exits": 345,
+     "best": 1.25,
+     "deaths": 772
+    },
+    {
+     "round": 56,
+     "tick": 3430,
+     "maze": 1,
+     "mean": 0.78168551481371,
+     "max": 1,
+     "exits": 429,
+     "best": 1.25,
+     "deaths": 863
+    },
+    {
+     "round": 57,
+     "tick": 3490,
+     "maze": 1,
+     "mean": 0.7898524245967163,
+     "max": 1,
+     "exits": 418,
+     "best": 1.25,
+     "deaths": 815
+    },
+    {
+     "round": 58,
+     "tick": 3550,
+     "maze": 1,
+     "mean": 0.7650594998289038,
+     "max": 1,
+     "exits": 451,
+     "best": 1.25,
+     "deaths": 972
+    },
+    {
+     "round": 59,
+     "tick": 3600,
+     "maze": 1,
+     "mean": 0.7350364285016034,
+     "max": 1,
+     "exits": 391,
+     "best": 1.25,
+     "deaths": 931
+    },
+    {
+     "round": 60,
+     "tick": 3670,
+     "maze": 1,
+     "mean": 0.773563586702642,
+     "max": 1,
+     "exits": 454,
+     "best": 1.25,
+     "deaths": 961
+    },
+    {
+     "round": 61,
+     "tick": 3720,
+     "maze": 1,
+     "mean": 0.7700118422174299,
+     "max": 1,
+     "exits": 493,
+     "best": 1.25,
+     "deaths": 1004
+    },
+    {
+     "round": 62,
+     "tick": 3790,
+     "maze": 1,
+     "mean": 0.7409718160933637,
+     "max": 1,
+     "exits": 389,
+     "best": 1.25,
+     "deaths": 940
+    },
+    {
+     "round": 63,
+     "tick": 3850,
+     "maze": 1,
+     "mean": 0.7973510348308853,
+     "max": 1,
+     "exits": 431,
+     "best": 1.25,
+     "deaths": 855
+    },
+    {
+     "round": 64,
+     "tick": 3910,
+     "maze": 1,
+     "mean": 0.754632314890397,
+     "max": 1,
+     "exits": 307,
+     "best": 1.25,
+     "deaths": 659
+    },
+    {
+     "round": 65,
+     "tick": 3960,
+     "maze": 1,
+     "mean": 0.7723464913345198,
+     "max": 1,
+     "exits": 346,
+     "best": 1.25,
+     "deaths": 673
+    },
+    {
+     "round": 66,
+     "tick": 4030,
+     "maze": 1,
+     "mean": 0.7697060868943899,
+     "max": 1,
+     "exits": 254,
+     "best": 1.25,
+     "deaths": 503
+    },
+    {
+     "round": 67,
+     "tick": 4080,
+     "maze": 1,
+     "mean": 0.7933691138751896,
+     "max": 1,
+     "exits": 326,
+     "best": 1.25,
+     "deaths": 569
+    },
+    {
+     "round": 68,
+     "tick": 4140,
+     "maze": 1,
+     "mean": 0.7705019274779729,
+     "max": 1,
+     "exits": 190,
+     "best": 1.25,
+     "deaths": 350
+    },
+    {
+     "round": 69,
+     "tick": 4210,
+     "maze": 1,
+     "mean": 0.7934903976753036,
+     "max": 1,
+     "exits": 249,
+     "best": 1.25,
+     "deaths": 421
+    },
+    {
+     "round": 70,
+     "tick": 4260,
+     "maze": 1,
+     "mean": 0.8234922856155727,
+     "max": 1,
+     "exits": 281,
+     "best": 1.25,
+     "deaths": 471
+    },
+    {
+     "round": 71,
+     "tick": 4320,
+     "maze": 1,
+     "mean": 0.7982581068792611,
+     "max": 1,
+     "exits": 234,
+     "best": 1.25,
+     "deaths": 391
+    },
+    {
+     "round": 72,
+     "tick": 4380,
+     "maze": 1,
+     "mean": 0.7842365227980057,
+     "max": 1,
+     "exits": 224,
+     "best": 1.25,
+     "deaths": 394
+    },
+    {
+     "round": 73,
+     "tick": 4450,
+     "maze": 1,
+     "mean": 0.8040072841939596,
+     "max": 1,
+     "exits": 341,
+     "best": 1.25,
+     "deaths": 549
+    },
+    {
+     "round": 74,
+     "tick": 4500,
+     "maze": 1,
+     "mean": 0.8098888159433635,
+     "max": 1,
+     "exits": 354,
+     "best": 1.25,
+     "deaths": 598
+    },
+    {
+     "round": 75,
+     "tick": 4560,
+     "maze": 1,
+     "mean": 0.733041153297768,
+     "max": 1,
+     "exits": 206,
+     "best": 1.25,
+     "deaths": 444
+    },
+    {
+     "round": 76,
+     "tick": 4620,
+     "maze": 1,
+     "mean": 0.8306865830352341,
+     "max": 1,
+     "exits": 318,
+     "best": 1.25,
+     "deaths": 483
+    },
+    {
+     "round": 77,
+     "tick": 4700,
+     "maze": 1,
+     "mean": 0.7489785827599562,
+     "max": 1,
+     "exits": 202,
+     "best": 1.25,
+     "deaths": 385
+    },
+    {
+     "round": 78,
+     "tick": 4760,
+     "maze": 1,
+     "mean": 0.6785853870371554,
+     "max": 1,
+     "exits": 180,
+     "best": 1.25,
+     "deaths": 470
+    },
+    {
+     "round": 79,
+     "tick": 4810,
+     "maze": 1,
+     "mean": 0.6681055527939616,
+     "max": 1,
+     "exits": 173,
+     "best": 1.25,
+     "deaths": 422
+    },
+    {
+     "round": 80,
+     "tick": 4860,
+     "maze": 1,
+     "mean": 0.7033566673953502,
+     "max": 1,
+     "exits": 250,
+     "best": 1.25,
+     "deaths": 529
+    },
+    {
+     "round": 81,
+     "tick": 4930,
+     "maze": 1,
+     "mean": 0.7238616505190575,
+     "max": 1,
+     "exits": 227,
+     "best": 1.25,
+     "deaths": 479
+    },
+    {
+     "round": 82,
+     "tick": 4990,
+     "maze": 1,
+     "mean": 0.7357989607672942,
+     "max": 1,
+     "exits": 278,
+     "best": 1.25,
+     "deaths": 570
+    },
+    {
+     "round": 83,
+     "tick": 5050,
+     "maze": 1,
+     "mean": 0.6586186300273295,
+     "max": 1,
+     "exits": 186,
+     "best": 1.25,
+     "deaths": 540
+    },
+    {
+     "round": 84,
+     "tick": 5100,
+     "maze": 1,
+     "mean": 0.703458582579605,
+     "max": 1,
+     "exits": 243,
+     "best": 1.25,
+     "deaths": 615
+    },
+    {
+     "round": 85,
+     "tick": 5170,
+     "maze": 1,
+     "mean": 0.7089996410514412,
+     "max": 1,
+     "exits": 267,
+     "best": 1.25,
+     "deaths": 673
+    },
+    {
+     "round": 86,
+     "tick": 5230,
+     "maze": 1,
+     "mean": 0.7540200600904301,
+     "max": 1,
+     "exits": 287,
+     "best": 1.25,
+     "deaths": 636
+    },
+    {
+     "round": 87,
+     "tick": 5290,
+     "maze": 1,
+     "mean": 0.7684466451097112,
+     "max": 1,
+     "exits": 299,
+     "best": 1.25,
+     "deaths": 578
+    },
+    {
+     "round": 88,
+     "tick": 5340,
+     "maze": 1,
+     "mean": 0.7214173376993385,
+     "max": 1,
+     "exits": 294,
+     "best": 1.25,
+     "deaths": 688
+    },
+    {
+     "round": 89,
+     "tick": 5410,
+     "maze": 1,
+     "mean": 0.7455717793795912,
+     "max": 1,
+     "exits": 359,
+     "best": 1.25,
+     "deaths": 809
+    },
+    {
+     "round": 90,
+     "tick": 5470,
+     "maze": 1,
+     "mean": 0.7424408365655463,
+     "max": 1,
+     "exits": 461,
+     "best": 1.25,
+     "deaths": 1061
+    }
+   ],
+   "wins": [
+    {
+     "maze": 1,
+     "ticks": 810,
+     "seconds": 27,
+     "lineage": 131,
+     "round": 13
+    }
+   ],
+   "meanGenome": [
+    1.9340634407638975,
+    -0.473077280065121,
+    1.1702015275323354,
+    0.7657557928290999,
+    0.6355959066851142,
+    0.2439812343590384,
+    1.3988888901030465,
+    0.47119689127548786
+   ]
+  },
+  {
+   "c": "c",
+   "seed": 6,
+   "url": "http://localhost:8132/index.html?genome=random&evolve=1&seed=6&fast=10&advance=0",
+   "errors": [],
+   "rounds": [
+    {
+     "round": 0,
+     "tick": 60,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 1,
+     "tick": 130,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 2,
+     "tick": 180,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 3,
+     "tick": 240,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 4,
+     "tick": 300,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 5,
+     "tick": 360,
+     "maze": 1,
+     "mean": 0.17261904552578927,
+     "max": 0.2678571343421936,
+     "exits": 0,
+     "best": 0.3348214030265808,
+     "deaths": 5
+    },
+    {
+     "round": 6,
+     "tick": 420,
+     "maze": 1,
+     "mean": 0.2746379457452555,
+     "max": 0.5952380895614624,
+     "exits": 0,
+     "best": 0.6547619104385376,
+     "deaths": 194
+    },
+    {
+     "round": 7,
+     "tick": 490,
+     "maze": 1,
+     "mean": 0.13381710959954207,
+     "max": 0.75,
+     "exits": 0,
+     "best": 0.5832216739654541,
+     "deaths": 5340
+    },
+    {
+     "round": 8,
+     "tick": 540,
+     "maze": 1,
+     "mean": 0.14356913431380672,
+     "max": 0.7678571343421936,
+     "exits": 0,
+     "best": 0.5753980278968811,
+     "deaths": 4966
+    },
+    {
+     "round": 9,
+     "tick": 600,
+     "maze": 1,
+     "mean": 0.14991836835503455,
+     "max": 0.7023809552192688,
+     "exits": 0,
+     "best": 0.5681803822517395,
+     "deaths": 3908
+    },
+    {
+     "round": 10,
+     "tick": 660,
+     "maze": 1,
+     "mean": 0.11683673528688295,
+     "max": 0.25,
+     "exits": 0,
+     "best": 0.5681803822517395,
+     "deaths": 35
+    },
+    {
+     "round": 11,
+     "tick": 730,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.5681803822517395,
+     "deaths": 0
+    },
+    {
+     "round": 12,
+     "tick": 780,
+     "maze": 1,
+     "mean": 0.4315476417541504,
+     "max": 0.636904776096344,
+     "exits": 0,
+     "best": 0.5681803822517395,
+     "deaths": 6
+    },
+    {
+     "round": 13,
+     "tick": 850,
+     "maze": 1,
+     "mean": 0.29528983779575513,
+     "max": 0.6964285969734192,
+     "exits": 0,
+     "best": 0.5681803822517395,
+     "deaths": 23
+    },
+    {
+     "round": 14,
+     "tick": 910,
+     "maze": 1,
+     "mean": 0.2146755678565136,
+     "max": 1,
+     "exits": 18,
+     "best": 0.5983976721763611,
+     "deaths": 794
+    },
+    {
+     "round": 15,
+     "tick": 960,
+     "maze": 1,
+     "mean": 0.288996360757926,
+     "max": 1,
+     "exits": 68,
+     "best": 1.25,
+     "deaths": 1420
+    },
+    {
+     "round": 16,
+     "tick": 1020,
+     "maze": 1,
+     "mean": 0.3176644304734801,
+     "max": 1,
+     "exits": 51,
+     "best": 1.1068878173828125,
+     "deaths": 1722
+    },
+    {
+     "round": 17,
+     "tick": 1080,
+     "maze": 1,
+     "mean": 0.336115980626487,
+     "max": 1,
+     "exits": 30,
+     "best": 1.25,
+     "deaths": 1675
+    },
+    {
+     "round": 18,
+     "tick": 1150,
+     "maze": 1,
+     "mean": 0.3405615836562576,
+     "max": 1,
+     "exits": 12,
+     "best": 1.25,
+     "deaths": 1031
+    },
+    {
+     "round": 19,
+     "tick": 1200,
+     "maze": 1,
+     "mean": 0.3359507546327742,
+     "max": 1,
+     "exits": 21,
+     "best": 1.25,
+     "deaths": 448
+    },
+    {
+     "round": 20,
+     "tick": 1260,
+     "maze": 1,
+     "mean": 0.38258785913927484,
+     "max": 1,
+     "exits": 41,
+     "best": 1.25,
+     "deaths": 313
+    },
+    {
+     "round": 21,
+     "tick": 1320,
+     "maze": 1,
+     "mean": 0.5494138820994167,
+     "max": 1,
+     "exits": 313,
+     "best": 1.25,
+     "deaths": 849
+    },
+    {
+     "round": 22,
+     "tick": 1390,
+     "maze": 1,
+     "mean": 0.46888592190212675,
+     "max": 1,
+     "exits": 447,
+     "best": 1.25,
+     "deaths": 2025
+    },
+    {
+     "round": 23,
+     "tick": 1440,
+     "maze": 1,
+     "mean": 0.5206778213611016,
+     "max": 1,
+     "exits": 627,
+     "best": 1.25,
+     "deaths": 2925
+    },
+    {
+     "round": 24,
+     "tick": 1500,
+     "maze": 1,
+     "mean": 0.5458666260498031,
+     "max": 1,
+     "exits": 548,
+     "best": 1.25,
+     "deaths": 2843
+    },
+    {
+     "round": 25,
+     "tick": 1560,
+     "maze": 1,
+     "mean": 0.5741215908312205,
+     "max": 1,
+     "exits": 373,
+     "best": 1.25,
+     "deaths": 2133
+    },
+    {
+     "round": 26,
+     "tick": 1620,
+     "maze": 1,
+     "mean": 0.590959684883465,
+     "max": 1,
+     "exits": 265,
+     "best": 1.25,
+     "deaths": 1216
+    },
+    {
+     "round": 27,
+     "tick": 1680,
+     "maze": 1,
+     "mean": 0.7283905548013845,
+     "max": 1,
+     "exits": 225,
+     "best": 1.25,
+     "deaths": 533
+    },
+    {
+     "round": 28,
+     "tick": 1760,
+     "maze": 1,
+     "mean": 0.8821729670785651,
+     "max": 1,
+     "exits": 297,
+     "best": 1.25,
+     "deaths": 395
+    },
+    {
+     "round": 29,
+     "tick": 1810,
+     "maze": 1,
+     "mean": 0.7793098171214788,
+     "max": 1,
+     "exits": 516,
+     "best": 1.25,
+     "deaths": 869
+    },
+    {
+     "round": 30,
+     "tick": 1870,
+     "maze": 1,
+     "mean": 0.6859971357215839,
+     "max": 1,
+     "exits": 563,
+     "best": 1.25,
+     "deaths": 1313
+    },
+    {
+     "round": 31,
+     "tick": 1930,
+     "maze": 1,
+     "mean": 0.6628313018790176,
+     "max": 1,
+     "exits": 481,
+     "best": 1.25,
+     "deaths": 1240
+    },
+    {
+     "round": 32,
+     "tick": 1990,
+     "maze": 1,
+     "mean": 0.6858598748712164,
+     "max": 1,
+     "exits": 526,
+     "best": 1.25,
+     "deaths": 1292
+    },
+    {
+     "round": 33,
+     "tick": 2050,
+     "maze": 1,
+     "mean": 0.654926062951274,
+     "max": 1,
+     "exits": 476,
+     "best": 1.25,
+     "deaths": 1269
+    },
+    {
+     "round": 34,
+     "tick": 2100,
+     "maze": 1,
+     "mean": 0.5962630712278599,
+     "max": 1,
+     "exits": 359,
+     "best": 1.25,
+     "deaths": 1266
+    },
+    {
+     "round": 35,
+     "tick": 2160,
+     "maze": 1,
+     "mean": 0.6553328768026343,
+     "max": 1,
+     "exits": 285,
+     "best": 1.25,
+     "deaths": 834
+    },
+    {
+     "round": 36,
+     "tick": 2240,
+     "maze": 1,
+     "mean": 0.7729378253470903,
+     "max": 1,
+     "exits": 260,
+     "best": 1.25,
+     "deaths": 478
+    },
+    {
+     "round": 37,
+     "tick": 2280,
+     "maze": 1,
+     "mean": 0.8041897321998758,
+     "max": 1,
+     "exits": 373,
+     "best": 1.25,
+     "deaths": 568
+    },
+    {
+     "round": 38,
+     "tick": 2340,
+     "maze": 1,
+     "mean": 0.7087903712251287,
+     "max": 1,
+     "exits": 268,
+     "best": 1.25,
+     "deaths": 547
+    },
+    {
+     "round": 39,
+     "tick": 2400,
+     "maze": 1,
+     "mean": 0.7050745983289767,
+     "max": 1,
+     "exits": 167,
+     "best": 1.25,
+     "deaths": 316
+    },
+    {
+     "round": 40,
+     "tick": 2470,
+     "maze": 1,
+     "mean": 0.6834366217629823,
+     "max": 1,
+     "exits": 233,
+     "best": 1.25,
+     "deaths": 438
+    },
+    {
+     "round": 41,
+     "tick": 2520,
+     "maze": 1,
+     "mean": 0.7434592488201878,
+     "max": 1,
+     "exits": 352,
+     "best": 1.25,
+     "deaths": 607
+    },
+    {
+     "round": 42,
+     "tick": 2580,
+     "maze": 1,
+     "mean": 0.6932163599957811,
+     "max": 1,
+     "exits": 254,
+     "best": 1.25,
+     "deaths": 517
+    },
+    {
+     "round": 43,
+     "tick": 2640,
+     "maze": 1,
+     "mean": 0.6676382399972313,
+     "max": 1,
+     "exits": 226,
+     "best": 1.25,
+     "deaths": 484
+    },
+    {
+     "round": 44,
+     "tick": 2700,
+     "maze": 1,
+     "mean": 0.725713623903733,
+     "max": 1,
+     "exits": 199,
+     "best": 1.25,
+     "deaths": 362
+    },
+    {
+     "round": 45,
+     "tick": 2760,
+     "maze": 1,
+     "mean": 0.5953674936838053,
+     "max": 1,
+     "exits": 179,
+     "best": 1.25,
+     "deaths": 414
+    },
+    {
+     "round": 46,
+     "tick": 2820,
+     "maze": 1,
+     "mean": 0.5335116495382418,
+     "max": 1,
+     "exits": 155,
+     "best": 1.25,
+     "deaths": 454
+    },
+    {
+     "round": 47,
+     "tick": 2880,
+     "maze": 1,
+     "mean": 0.6277897135356912,
+     "max": 1,
+     "exits": 182,
+     "best": 1.25,
+     "deaths": 399
+    },
+    {
+     "round": 48,
+     "tick": 2940,
+     "maze": 1,
+     "mean": 0.6362897556866227,
+     "max": 1,
+     "exits": 133,
+     "best": 1.25,
+     "deaths": 271
+    },
+    {
+     "round": 49,
+     "tick": 3000,
+     "maze": 1,
+     "mean": 0.6543439434024959,
+     "max": 1,
+     "exits": 206,
+     "best": 1.25,
+     "deaths": 413
+    },
+    {
+     "round": 50,
+     "tick": 3060,
+     "maze": 1,
+     "mean": 0.6404200349213942,
+     "max": 1,
+     "exits": 247,
+     "best": 1.25,
+     "deaths": 530
+    },
+    {
+     "round": 51,
+     "tick": 3130,
+     "maze": 1,
+     "mean": 0.5662552370615532,
+     "max": 1,
+     "exits": 174,
+     "best": 1.25,
+     "deaths": 489
+    },
+    {
+     "round": 52,
+     "tick": 3180,
+     "maze": 1,
+     "mean": 0.6555851032759281,
+     "max": 1,
+     "exits": 237,
+     "best": 1.25,
+     "deaths": 470
+    },
+    {
+     "round": 53,
+     "tick": 3240,
+     "maze": 1,
+     "mean": 0.6996516299000534,
+     "max": 1,
+     "exits": 239,
+     "best": 1.25,
+     "deaths": 434
+    },
+    {
+     "round": 54,
+     "tick": 3310,
+     "maze": 1,
+     "mean": 0.6178485063156501,
+     "max": 1,
+     "exits": 240,
+     "best": 1.25,
+     "deaths": 551
+    },
+    {
+     "round": 55,
+     "tick": 3360,
+     "maze": 1,
+     "mean": 0.6328047338371259,
+     "max": 1,
+     "exits": 208,
+     "best": 1.25,
+     "deaths": 527
+    },
+    {
+     "round": 56,
+     "tick": 3430,
+     "maze": 1,
+     "mean": 0.6615340773930807,
+     "max": 1,
+     "exits": 172,
+     "best": 1.25,
+     "deaths": 334
+    },
+    {
+     "round": 57,
+     "tick": 3480,
+     "maze": 1,
+     "mean": 0.6267025409241951,
+     "max": 1,
+     "exits": 220,
+     "best": 1.25,
+     "deaths": 458
+    },
+    {
+     "round": 58,
+     "tick": 3550,
+     "maze": 1,
+     "mean": 0.5909067953520633,
+     "max": 1,
+     "exits": 206,
+     "best": 1.25,
+     "deaths": 470
+    },
+    {
+     "round": 59,
+     "tick": 3600,
+     "maze": 1,
+     "mean": 0.5749283560241262,
+     "max": 1,
+     "exits": 172,
+     "best": 1.25,
+     "deaths": 432
+    },
+    {
+     "round": 60,
+     "tick": 3660,
+     "maze": 1,
+     "mean": 0.6471717375270009,
+     "max": 1,
+     "exits": 164,
+     "best": 1.25,
+     "deaths": 338
+    },
+    {
+     "round": 61,
+     "tick": 3730,
+     "maze": 1,
+     "mean": 0.5903012138495608,
+     "max": 1,
+     "exits": 161,
+     "best": 1.25,
+     "deaths": 381
+    },
+    {
+     "round": 62,
+     "tick": 3780,
+     "maze": 1,
+     "mean": 0.5499861646876779,
+     "max": 1,
+     "exits": 157,
+     "best": 1.25,
+     "deaths": 430
+    },
+    {
+     "round": 63,
+     "tick": 3840,
+     "maze": 1,
+     "mean": 0.6108631018921733,
+     "max": 1,
+     "exits": 161,
+     "best": 1.25,
+     "deaths": 400
+    },
+    {
+     "round": 64,
+     "tick": 3910,
+     "maze": 1,
+     "mean": 0.5725998447787377,
+     "max": 1,
+     "exits": 117,
+     "best": 1.25,
+     "deaths": 310
+    },
+    {
+     "round": 65,
+     "tick": 3970,
+     "maze": 1,
+     "mean": 0.5668275462077544,
+     "max": 1,
+     "exits": 219,
+     "best": 1.25,
+     "deaths": 555
+    },
+    {
+     "round": 66,
+     "tick": 4020,
+     "maze": 1,
+     "mean": 0.5561120787605158,
+     "max": 1,
+     "exits": 193,
+     "best": 1.25,
+     "deaths": 492
+    },
+    {
+     "round": 67,
+     "tick": 4090,
+     "maze": 1,
+     "mean": 0.5517998925277166,
+     "max": 1,
+     "exits": 161,
+     "best": 1.25,
+     "deaths": 420
+    },
+    {
+     "round": 68,
+     "tick": 4150,
+     "maze": 1,
+     "mean": 0.565350619109371,
+     "max": 1,
+     "exits": 192,
+     "best": 1.25,
+     "deaths": 474
+    },
+    {
+     "round": 69,
+     "tick": 4210,
+     "maze": 1,
+     "mean": 0.4837992901311201,
+     "max": 1,
+     "exits": 132,
+     "best": 1.25,
+     "deaths": 442
+    },
+    {
+     "round": 70,
+     "tick": 4280,
+     "maze": 1,
+     "mean": 0.5302305995557565,
+     "max": 1,
+     "exits": 140,
+     "best": 1.25,
+     "deaths": 381
+    },
+    {
+     "round": 71,
+     "tick": 4330,
+     "maze": 1,
+     "mean": 0.45036806591491,
+     "max": 1,
+     "exits": 142,
+     "best": 1.25,
+     "deaths": 621
+    },
+    {
+     "round": 72,
+     "tick": 4390,
+     "maze": 1,
+     "mean": 0.5371357478757403,
+     "max": 1,
+     "exits": 233,
+     "best": 1.25,
+     "deaths": 670
+    },
+    {
+     "round": 73,
+     "tick": 4450,
+     "maze": 1,
+     "mean": 0.5441233484934156,
+     "max": 1,
+     "exits": 220,
+     "best": 1.25,
+     "deaths": 676
+    },
+    {
+     "round": 74,
+     "tick": 4510,
+     "maze": 1,
+     "mean": 0.5792336411123897,
+     "max": 1,
+     "exits": 338,
+     "best": 1.25,
+     "deaths": 951
+    },
+    {
+     "round": 75,
+     "tick": 4560,
+     "maze": 1,
+     "mean": 0.5694054537174352,
+     "max": 1,
+     "exits": 412,
+     "best": 1.25,
+     "deaths": 1221
+    },
+    {
+     "round": 76,
+     "tick": 4630,
+     "maze": 1,
+     "mean": 0.5675737940039849,
+     "max": 1,
+     "exits": 393,
+     "best": 1.25,
+     "deaths": 1294
+    },
+    {
+     "round": 77,
+     "tick": 4690,
+     "maze": 1,
+     "mean": 0.5439218294349119,
+     "max": 1,
+     "exits": 311,
+     "best": 1.25,
+     "deaths": 1164
+    },
+    {
+     "round": 78,
+     "tick": 4750,
+     "maze": 1,
+     "mean": 0.6284808292913184,
+     "max": 1,
+     "exits": 378,
+     "best": 1.25,
+     "deaths": 1038
+    },
+    {
+     "round": 79,
+     "tick": 4800,
+     "maze": 1,
+     "mean": 0.6195133454929977,
+     "max": 1,
+     "exits": 316,
+     "best": 1.25,
+     "deaths": 933
+    },
+    {
+     "round": 80,
+     "tick": 4860,
+     "maze": 1,
+     "mean": 0.5997151819119139,
+     "max": 1,
+     "exits": 206,
+     "best": 1.25,
+     "deaths": 698
+    },
+    {
+     "round": 81,
+     "tick": 4920,
+     "maze": 1,
+     "mean": 0.7073853581039994,
+     "max": 1,
+     "exits": 253,
+     "best": 1.25,
+     "deaths": 540
+    },
+    {
+     "round": 82,
+     "tick": 5000,
+     "maze": 1,
+     "mean": 0.5391829452283091,
+     "max": 1,
+     "exits": 116,
+     "best": 1.25,
+     "deaths": 278
+    },
+    {
+     "round": 83,
+     "tick": 5040,
+     "maze": 1,
+     "mean": 0.418564384692845,
+     "max": 1,
+     "exits": 140,
+     "best": 1.25,
+     "deaths": 574
+    },
+    {
+     "round": 84,
+     "tick": 5100,
+     "maze": 1,
+     "mean": 0.47351638712269023,
+     "max": 1,
+     "exits": 160,
+     "best": 1.25,
+     "deaths": 532
+    },
+    {
+     "round": 85,
+     "tick": 5160,
+     "maze": 1,
+     "mean": 0.43929275048999333,
+     "max": 1,
+     "exits": 133,
+     "best": 1.25,
+     "deaths": 508
+    },
+    {
+     "round": 86,
+     "tick": 5220,
+     "maze": 1,
+     "mean": 0.48363734260521224,
+     "max": 1,
+     "exits": 130,
+     "best": 1.25,
+     "deaths": 466
+    },
+    {
+     "round": 87,
+     "tick": 5290,
+     "maze": 1,
+     "mean": 0.37432931846296286,
+     "max": 1,
+     "exits": 102,
+     "best": 1.25,
+     "deaths": 497
+    },
+    {
+     "round": 88,
+     "tick": 5340,
+     "maze": 1,
+     "mean": 0.3418742257258099,
+     "max": 1,
+     "exits": 85,
+     "best": 1.25,
+     "deaths": 499
+    },
+    {
+     "round": 89,
+     "tick": 5410,
+     "maze": 1,
+     "mean": 0.3175851086962898,
+     "max": 1,
+     "exits": 83,
+     "best": 1.25,
+     "deaths": 477
+    },
+    {
+     "round": 90,
+     "tick": 5470,
+     "maze": 1,
+     "mean": 0.4744623685756358,
+     "max": 1,
+     "exits": 125,
+     "best": 1.25,
+     "deaths": 372
+    }
+   ],
+   "wins": [
+    {
+     "maze": 1,
+     "ticks": 880,
+     "seconds": 29.333333333333332,
+     "lineage": 137,
+     "round": 14
+    }
+   ],
+   "meanGenome": [
+    1.8213587561398126,
+    0.24855201412670944,
+    1.6173092696575575,
+    2.2726133472451706,
+    0.9227485783850339,
+    0.3643898461131392,
+    1.0226705666396192,
+    0.5565800586093139
+   ]
+  },
+  {
+   "c": "d",
+   "seed": 4,
+   "url": "http://localhost:8132/index.html?genome=random&evolve=0&seed=4&fast=10&advance=0",
+   "errors": [],
+   "rounds": [
+    {
+     "round": 0,
+     "tick": 80,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 1,
+     "tick": 130,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 2,
+     "tick": 180,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 3,
+     "tick": 250,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 4,
+     "tick": 310,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 5,
+     "tick": 370,
+     "maze": 1,
+     "mean": 0.3002456860108809,
+     "max": 0.545945942401886,
+     "exits": 0,
+     "best": 0.5783783197402954,
+     "deaths": 11
+    },
+    {
+     "round": 6,
+     "tick": 430,
+     "maze": 1,
+     "mean": 0.3091216224517363,
+     "max": 0.7027027010917664,
+     "exits": 0,
+     "best": 0.6689189672470093,
+     "deaths": 192
+    },
+    {
+     "round": 7,
+     "tick": 490,
+     "maze": 1,
+     "mean": 0.1975684671967463,
+     "max": 0.9135135412216187,
+     "exits": 0,
+     "best": 0.6681081652641296,
+     "deaths": 5422
+    },
+    {
+     "round": 8,
+     "tick": 540,
+     "maze": 1,
+     "mean": 0.21943671991273228,
+     "max": 0.7135134935379028,
+     "exits": 0,
+     "best": 0.658088207244873,
+     "deaths": 5465
+    },
+    {
+     "round": 9,
+     "tick": 610,
+     "maze": 1,
+     "mean": 0.26322365985571883,
+     "max": 0.7351351380348206,
+     "exits": 0,
+     "best": 0.6431752443313599,
+     "deaths": 5240
+    },
+    {
+     "round": 10,
+     "tick": 670,
+     "maze": 1,
+     "mean": 0.23613613712842818,
+     "max": 0.4378378391265869,
+     "exits": 0,
+     "best": 0.6431752443313599,
+     "deaths": 54
+    },
+    {
+     "round": 11,
+     "tick": 730,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.6431752443313599,
+     "deaths": 0
+    },
+    {
+     "round": 12,
+     "tick": 780,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.6431752443313599,
+     "deaths": 0
+    },
+    {
+     "round": 13,
+     "tick": 860,
+     "maze": 1,
+     "mean": 0.32992992439755686,
+     "max": 0.6486486196517944,
+     "exits": 0,
+     "best": 0.6431752443313599,
+     "deaths": 27
+    },
+    {
+     "round": 14,
+     "tick": 900,
+     "maze": 1,
+     "mean": 0.2405528821068131,
+     "max": 1,
+     "exits": 2,
+     "best": 0.6275454163551331,
+     "deaths": 876
+    },
+    {
+     "round": 15,
+     "tick": 960,
+     "maze": 1,
+     "mean": 0.2562580522735757,
+     "max": 1,
+     "exits": 2,
+     "best": 0.6457142233848572,
+     "deaths": 2791
+    },
+    {
+     "round": 16,
+     "tick": 1030,
+     "maze": 1,
+     "mean": 0.28863894983786836,
+     "max": 1,
+     "exits": 1,
+     "best": 0.6648139357566833,
+     "deaths": 4568
+    },
+    {
+     "round": 17,
+     "tick": 1080,
+     "maze": 1,
+     "mean": 0.29599258498807923,
+     "max": 1,
+     "exits": 3,
+     "best": 0.7163739204406738,
+     "deaths": 4520
+    },
+    {
+     "round": 18,
+     "tick": 1150,
+     "maze": 1,
+     "mean": 0.3148926451211459,
+     "max": 0.9513513445854187,
+     "exits": 0,
+     "best": 0.7286509275436401,
+     "deaths": 2724
+    },
+    {
+     "round": 19,
+     "tick": 1200,
+     "maze": 1,
+     "mean": 0.32799161893306056,
+     "max": 0.7243243455886841,
+     "exits": 0,
+     "best": 0.739318311214447,
+     "deaths": 877
+    },
+    {
+     "round": 20,
+     "tick": 1260,
+     "maze": 1,
+     "mean": 0.4337837863713503,
+     "max": 0.7027027010917664,
+     "exits": 0,
+     "best": 0.739318311214447,
+     "deaths": 4
+    },
+    {
+     "round": 21,
+     "tick": 1330,
+     "maze": 1,
+     "mean": 0.23073073090226562,
+     "max": 0.6810810565948486,
+     "exits": 0,
+     "best": 0.7729282379150391,
+     "deaths": 108
+    },
+    {
+     "round": 22,
+     "tick": 1380,
+     "maze": 1,
+     "mean": 0.24253135245253446,
+     "max": 0.7891891598701477,
+     "exits": 0,
+     "best": 0.7101038098335266,
+     "deaths": 653
+    },
+    {
+     "round": 23,
+     "tick": 1440,
+     "maze": 1,
+     "mean": 0.2743306955885612,
+     "max": 1,
+     "exits": 5,
+     "best": 0.7436041831970215,
+     "deaths": 1909
+    },
+    {
+     "round": 24,
+     "tick": 1500,
+     "maze": 1,
+     "mean": 0.283156249668951,
+     "max": 1,
+     "exits": 13,
+     "best": 0.7887499332427979,
+     "deaths": 3467
+    },
+    {
+     "round": 25,
+     "tick": 1570,
+     "maze": 1,
+     "mean": 0.28932294080153453,
+     "max": 1,
+     "exits": 10,
+     "best": 0.8308701515197754,
+     "deaths": 4082
+    },
+    {
+     "round": 26,
+     "tick": 1630,
+     "maze": 1,
+     "mean": 0.3128409769100822,
+     "max": 1,
+     "exits": 3,
+     "best": 0.8357982635498047,
+     "deaths": 3448
+    },
+    {
+     "round": 27,
+     "tick": 1690,
+     "maze": 1,
+     "mean": 0.32440057990132454,
+     "max": 1,
+     "exits": 3,
+     "best": 0.842838704586029,
+     "deaths": 1914
+    },
+    {
+     "round": 28,
+     "tick": 1750,
+     "maze": 1,
+     "mean": 0.33831206606581443,
+     "max": 0.908108115196228,
+     "exits": 0,
+     "best": 0.9102573394775391,
+     "deaths": 701
+    },
+    {
+     "round": 29,
+     "tick": 1810,
+     "maze": 1,
+     "mean": 0.29312258519764456,
+     "max": 1,
+     "exits": 1,
+     "best": 0.9250364303588867,
+     "deaths": 224
+    },
+    {
+     "round": 30,
+     "tick": 1870,
+     "maze": 1,
+     "mean": 0.25798097735705694,
+     "max": 1,
+     "exits": 11,
+     "best": 0.8948227763175964,
+     "deaths": 574
+    },
+    {
+     "round": 31,
+     "tick": 1920,
+     "maze": 1,
+     "mean": 0.27381621452353216,
+     "max": 1,
+     "exits": 15,
+     "best": 0.9582502841949463,
+     "deaths": 1375
+    },
+    {
+     "round": 32,
+     "tick": 1980,
+     "maze": 1,
+     "mean": 0.2800106037926647,
+     "max": 1,
+     "exits": 16,
+     "best": 0.892995297908783,
+     "deaths": 2651
+    },
+    {
+     "round": 33,
+     "tick": 2050,
+     "maze": 1,
+     "mean": 0.2890259943584279,
+     "max": 1,
+     "exits": 16,
+     "best": 0.9202145338058472,
+     "deaths": 3395
+    },
+    {
+     "round": 34,
+     "tick": 2100,
+     "maze": 1,
+     "mean": 0.29655400176274055,
+     "max": 1,
+     "exits": 17,
+     "best": 0.9259496331214905,
+     "deaths": 3527
+    },
+    {
+     "round": 35,
+     "tick": 2160,
+     "maze": 1,
+     "mean": 0.30631807912463094,
+     "max": 1,
+     "exits": 6,
+     "best": 0.9677053093910217,
+     "deaths": 2603
+    },
+    {
+     "round": 36,
+     "tick": 2230,
+     "maze": 1,
+     "mean": 0.3213608976777481,
+     "max": 1,
+     "exits": 2,
+     "best": 1.0523936748504639,
+     "deaths": 1472
+    },
+    {
+     "round": 37,
+     "tick": 2280,
+     "maze": 1,
+     "mean": 0.3091570448964041,
+     "max": 1,
+     "exits": 6,
+     "best": 1.0449187755584717,
+     "deaths": 639
+    },
+    {
+     "round": 38,
+     "tick": 2350,
+     "maze": 1,
+     "mean": 0.29774265209745515,
+     "max": 1,
+     "exits": 5,
+     "best": 0.9235414266586304,
+     "deaths": 619
+    },
+    {
+     "round": 39,
+     "tick": 2410,
+     "maze": 1,
+     "mean": 0.26574127161490835,
+     "max": 1,
+     "exits": 14,
+     "best": 0.9390079975128174,
+     "deaths": 993
+    },
+    {
+     "round": 40,
+     "tick": 2470,
+     "maze": 1,
+     "mean": 0.290455489144935,
+     "max": 1,
+     "exits": 24,
+     "best": 0.976243793964386,
+     "deaths": 2002
+    },
+    {
+     "round": 41,
+     "tick": 2530,
+     "maze": 1,
+     "mean": 0.2883509365909071,
+     "max": 1,
+     "exits": 11,
+     "best": 0.9570930004119873,
+     "deaths": 2905
+    },
+    {
+     "round": 42,
+     "tick": 2590,
+     "maze": 1,
+     "mean": 0.2964519832144442,
+     "max": 1,
+     "exits": 16,
+     "best": 0.9532533884048462,
+     "deaths": 3274
+    },
+    {
+     "round": 43,
+     "tick": 2640,
+     "maze": 1,
+     "mean": 0.3043781556136812,
+     "max": 1,
+     "exits": 9,
+     "best": 0.8627864122390747,
+     "deaths": 2852
+    },
+    {
+     "round": 44,
+     "tick": 2710,
+     "maze": 1,
+     "mean": 0.30548982600762487,
+     "max": 1,
+     "exits": 8,
+     "best": 0.9150122404098511,
+     "deaths": 2081
+    },
+    {
+     "round": 45,
+     "tick": 2770,
+     "maze": 1,
+     "mean": 0.3035584864190062,
+     "max": 1,
+     "exits": 3,
+     "best": 0.9360491037368774,
+     "deaths": 1238
+    },
+    {
+     "round": 46,
+     "tick": 2820,
+     "maze": 1,
+     "mean": 0.302838554265835,
+     "max": 1,
+     "exits": 6,
+     "best": 1.0302343368530273,
+     "deaths": 756
+    },
+    {
+     "round": 47,
+     "tick": 2880,
+     "maze": 1,
+     "mean": 0.27855741955755137,
+     "max": 1,
+     "exits": 17,
+     "best": 1.0767046213150024,
+     "deaths": 951
+    },
+    {
+     "round": 48,
+     "tick": 2940,
+     "maze": 1,
+     "mean": 0.2724227110831953,
+     "max": 1,
+     "exits": 15,
+     "best": 1.0422067642211914,
+     "deaths": 1557
+    },
+    {
+     "round": 49,
+     "tick": 3000,
+     "maze": 1,
+     "mean": 0.2843838799415866,
+     "max": 1,
+     "exits": 26,
+     "best": 1.043386459350586,
+     "deaths": 2378
+    },
+    {
+     "round": 50,
+     "tick": 3060,
+     "maze": 1,
+     "mean": 0.2918096284621399,
+     "max": 1,
+     "exits": 20,
+     "best": 1.0312749147415161,
+     "deaths": 2891
+    },
+    {
+     "round": 51,
+     "tick": 3120,
+     "maze": 1,
+     "mean": 0.2980108740554789,
+     "max": 1,
+     "exits": 10,
+     "best": 1.0480411052703857,
+     "deaths": 2924
+    },
+    {
+     "round": 52,
+     "tick": 3180,
+     "maze": 1,
+     "mean": 0.2999395453050893,
+     "max": 1,
+     "exits": 7,
+     "best": 1.0656558275222778,
+     "deaths": 2414
+    },
+    {
+     "round": 53,
+     "tick": 3240,
+     "maze": 1,
+     "mean": 0.30876960993108354,
+     "max": 1,
+     "exits": 10,
+     "best": 1.0564996004104614,
+     "deaths": 1716
+    },
+    {
+     "round": 54,
+     "tick": 3310,
+     "maze": 1,
+     "mean": 0.2923713274429674,
+     "max": 1,
+     "exits": 7,
+     "best": 1.0714609622955322,
+     "deaths": 1150
+    },
+    {
+     "round": 55,
+     "tick": 3360,
+     "maze": 1,
+     "mean": 0.28808558476157486,
+     "max": 1,
+     "exits": 15,
+     "best": 1.0623199939727783,
+     "deaths": 960
+    },
+    {
+     "round": 56,
+     "tick": 3430,
+     "maze": 1,
+     "mean": 0.28217168070337656,
+     "max": 1,
+     "exits": 17,
+     "best": 1.0705158710479736,
+     "deaths": 1363
+    },
+    {
+     "round": 57,
+     "tick": 3490,
+     "maze": 1,
+     "mean": 0.28417106196890035,
+     "max": 1,
+     "exits": 20,
+     "best": 1.0721744298934937,
+     "deaths": 1968
+    },
+    {
+     "round": 58,
+     "tick": 3540,
+     "maze": 1,
+     "mean": 0.2924262023909874,
+     "max": 1,
+     "exits": 14,
+     "best": 1.0694860219955444,
+     "deaths": 2428
+    },
+    {
+     "round": 59,
+     "tick": 3600,
+     "maze": 1,
+     "mean": 0.3067759033767427,
+     "max": 1,
+     "exits": 20,
+     "best": 1.0698771476745605,
+     "deaths": 2824
+    },
+    {
+     "round": 60,
+     "tick": 3660,
+     "maze": 1,
+     "mean": 0.2929286925564511,
+     "max": 1,
+     "exits": 5,
+     "best": 1.020310401916504,
+     "deaths": 2539
+    },
+    {
+     "round": 61,
+     "tick": 3720,
+     "maze": 1,
+     "mean": 0.3035028363511087,
+     "max": 1,
+     "exits": 11,
+     "best": 1.047865867614746,
+     "deaths": 2101
+    },
+    {
+     "round": 62,
+     "tick": 3780,
+     "maze": 1,
+     "mean": 0.30411467092765354,
+     "max": 1,
+     "exits": 7,
+     "best": 1.0505331754684448,
+     "deaths": 1516
+    },
+    {
+     "round": 63,
+     "tick": 3850,
+     "maze": 1,
+     "mean": 0.28705010380846724,
+     "max": 1,
+     "exits": 9,
+     "best": 1.1103732585906982,
+     "deaths": 1218
+    },
+    {
+     "round": 64,
+     "tick": 3910,
+     "maze": 1,
+     "mean": 0.28341691057126683,
+     "max": 1,
+     "exits": 10,
+     "best": 1.1344234943389893,
+     "deaths": 1245
+    },
+    {
+     "round": 65,
+     "tick": 3970,
+     "maze": 1,
+     "mean": 0.29137177406035036,
+     "max": 1,
+     "exits": 17,
+     "best": 1.118826150894165,
+     "deaths": 1694
+    },
+    {
+     "round": 66,
+     "tick": 4020,
+     "maze": 1,
+     "mean": 0.28762776764528936,
+     "max": 1,
+     "exits": 18,
+     "best": 1.0882863998413086,
+     "deaths": 2155
+    },
+    {
+     "round": 67,
+     "tick": 4090,
+     "maze": 1,
+     "mean": 0.2878628359540904,
+     "max": 1,
+     "exits": 10,
+     "best": 1.0776113271713257,
+     "deaths": 2541
+    },
+    {
+     "round": 68,
+     "tick": 4140,
+     "maze": 1,
+     "mean": 0.29507887221348866,
+     "max": 1,
+     "exits": 17,
+     "best": 1.1109495162963867,
+     "deaths": 2517
+    },
+    {
+     "round": 69,
+     "tick": 4210,
+     "maze": 1,
+     "mean": 0.30420182428505055,
+     "max": 1,
+     "exits": 15,
+     "best": 1.1241704225540161,
+     "deaths": 2268
+    },
+    {
+     "round": 70,
+     "tick": 4280,
+     "maze": 1,
+     "mean": 0.30153556107548485,
+     "max": 1,
+     "exits": 16,
+     "best": 1.1320815086364746,
+     "deaths": 1834
+    },
+    {
+     "round": 71,
+     "tick": 4320,
+     "maze": 1,
+     "mean": 0.29464538279895813,
+     "max": 1,
+     "exits": 11,
+     "best": 1.1443489789962769,
+     "deaths": 1490
+    },
+    {
+     "round": 72,
+     "tick": 4390,
+     "maze": 1,
+     "mean": 0.2826768026170443,
+     "max": 1,
+     "exits": 12,
+     "best": 1.1412951946258545,
+     "deaths": 1294
+    },
+    {
+     "round": 73,
+     "tick": 4450,
+     "maze": 1,
+     "mean": 0.28587688101064584,
+     "max": 1,
+     "exits": 16,
+     "best": 1.0859336853027344,
+     "deaths": 1534
+    },
+    {
+     "round": 74,
+     "tick": 4510,
+     "maze": 1,
+     "mean": 0.2956991531130283,
+     "max": 1,
+     "exits": 23,
+     "best": 1.1270455121994019,
+     "deaths": 1911
+    },
+    {
+     "round": 75,
+     "tick": 4570,
+     "maze": 1,
+     "mean": 0.29996993119153226,
+     "max": 1,
+     "exits": 17,
+     "best": 1.1493372917175293,
+     "deaths": 2247
+    },
+    {
+     "round": 76,
+     "tick": 4620,
+     "maze": 1,
+     "mean": 0.2959524647742989,
+     "max": 1,
+     "exits": 19,
+     "best": 1.1488873958587646,
+     "deaths": 2488
+    },
+    {
+     "round": 77,
+     "tick": 4680,
+     "maze": 1,
+     "mean": 0.29073326288388823,
+     "max": 1,
+     "exits": 10,
+     "best": 1.1415635347366333,
+     "deaths": 2356
+    },
+    {
+     "round": 78,
+     "tick": 4740,
+     "maze": 1,
+     "mean": 0.29914376371247847,
+     "max": 1,
+     "exits": 12,
+     "best": 1.1108512878417969,
+     "deaths": 2017
+    },
+    {
+     "round": 79,
+     "tick": 4800,
+     "maze": 1,
+     "mean": 0.2924026620906332,
+     "max": 1,
+     "exits": 15,
+     "best": 1.0981557369232178,
+     "deaths": 1725
+    },
+    {
+     "round": 80,
+     "tick": 4860,
+     "maze": 1,
+     "mean": 0.2921136118355701,
+     "max": 1,
+     "exits": 11,
+     "best": 1.0299638509750366,
+     "deaths": 1414
+    },
+    {
+     "round": 81,
+     "tick": 4920,
+     "maze": 1,
+     "mean": 0.283282504625976,
+     "max": 1,
+     "exits": 17,
+     "best": 1.054488182067871,
+     "deaths": 1542
+    },
+    {
+     "round": 82,
+     "tick": 4980,
+     "maze": 1,
+     "mean": 0.2880630620870076,
+     "max": 1,
+     "exits": 18,
+     "best": 1.052420973777771,
+     "deaths": 1752
+    },
+    {
+     "round": 83,
+     "tick": 5040,
+     "maze": 1,
+     "mean": 0.2913003467813366,
+     "max": 1,
+     "exits": 17,
+     "best": 1.0654160976409912,
+     "deaths": 2056
+    },
+    {
+     "round": 84,
+     "tick": 5110,
+     "maze": 1,
+     "mean": 0.2911959805683627,
+     "max": 1,
+     "exits": 14,
+     "best": 1.030521035194397,
+     "deaths": 2237
+    },
+    {
+     "round": 85,
+     "tick": 5170,
+     "maze": 1,
+     "mean": 0.29504870532567096,
+     "max": 1,
+     "exits": 15,
+     "best": 1.0552160739898682,
+     "deaths": 2339
+    },
+    {
+     "round": 86,
+     "tick": 5240,
+     "maze": 1,
+     "mean": 0.2982521896418817,
+     "max": 1,
+     "exits": 14,
+     "best": 1.1136512756347656,
+     "deaths": 2236
+    },
+    {
+     "round": 87,
+     "tick": 5290,
+     "maze": 1,
+     "mean": 0.30089601363362145,
+     "max": 1,
+     "exits": 12,
+     "best": 1.105420708656311,
+     "deaths": 1843
+    },
+    {
+     "round": 88,
+     "tick": 5350,
+     "maze": 1,
+     "mean": 0.2955185106645028,
+     "max": 1,
+     "exits": 13,
+     "best": 1.112938642501831,
+     "deaths": 1644
+    },
+    {
+     "round": 89,
+     "tick": 5410,
+     "maze": 1,
+     "mean": 0.2846260699034513,
+     "max": 1,
+     "exits": 8,
+     "best": 1.1500029563903809,
+     "deaths": 1537
+    },
+    {
+     "round": 90,
+     "tick": 5470,
+     "maze": 1,
+     "mean": 0.29309059473089033,
+     "max": 1,
+     "exits": 22,
+     "best": 1.0914615392684937,
+     "deaths": 1682
+    }
+   ],
+   "wins": [
+    {
+     "maze": 1,
+     "ticks": 880,
+     "seconds": 29.333333333333332,
+     "lineage": 38,
+     "round": 14
+    }
+   ],
+   "meanGenome": [
+    1.444613096626199,
+    1.0136317877550027,
+    1.3865908018733535,
+    1.4924201215771973,
+    0.9481064598730882,
+    1.0270342129024357,
+    1.0164441413962777,
+    0.9700959671263263
+   ]
+  },
+  {
+   "c": "d",
+   "seed": 5,
+   "url": "http://localhost:8132/index.html?genome=random&evolve=0&seed=5&fast=10&advance=0",
+   "errors": [],
+   "rounds": [
+    {
+     "round": 0,
+     "tick": 60,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 1,
+     "tick": 130,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 2,
+     "tick": 190,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 3,
+     "tick": 240,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 4,
+     "tick": 310,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 5,
+     "tick": 370,
+     "maze": 1,
+     "mean": 0.3700159539779027,
+     "max": 0.449760764837265,
+     "exits": 0,
+     "best": 0.48947370052337646,
+     "deaths": 6
+    },
+    {
+     "round": 6,
+     "tick": 420,
+     "maze": 1,
+     "mean": 0.27001493865517295,
+     "max": 0.6124401688575745,
+     "exits": 0,
+     "best": 0.6267942786216736,
+     "deaths": 157
+    },
+    {
+     "round": 7,
+     "tick": 490,
+     "maze": 1,
+     "mean": 0.140944129153143,
+     "max": 0.679425835609436,
+     "exits": 0,
+     "best": 0.5484928488731384,
+     "deaths": 5530
+    },
+    {
+     "round": 8,
+     "tick": 550,
+     "maze": 1,
+     "mean": 0.14400421426973345,
+     "max": 0.6698564887046814,
+     "exits": 0,
+     "best": 0.5094609260559082,
+     "deaths": 5419
+    },
+    {
+     "round": 9,
+     "tick": 610,
+     "maze": 1,
+     "mean": 0.14523440233488222,
+     "max": 0.7272727489471436,
+     "exits": 0,
+     "best": 0.5044695734977722,
+     "deaths": 5212
+    },
+    {
+     "round": 10,
+     "tick": 670,
+     "maze": 1,
+     "mean": 0.11897926578919092,
+     "max": 0.20574162900447845,
+     "exits": 0,
+     "best": 0.5044695734977722,
+     "deaths": 60
+    },
+    {
+     "round": 11,
+     "tick": 730,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.5044695734977722,
+     "deaths": 0
+    },
+    {
+     "round": 12,
+     "tick": 780,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.5044695734977722,
+     "deaths": 0
+    },
+    {
+     "round": 13,
+     "tick": 850,
+     "maze": 1,
+     "mean": 0.20725258086857043,
+     "max": 0.5167464017868042,
+     "exits": 0,
+     "best": 0.5044695734977722,
+     "deaths": 19
+    },
+    {
+     "round": 14,
+     "tick": 910,
+     "maze": 1,
+     "mean": 0.1489011083586582,
+     "max": 0.6315789222717285,
+     "exits": 0,
+     "best": 0.4780941307544708,
+     "deaths": 964
+    },
+    {
+     "round": 15,
+     "tick": 960,
+     "maze": 1,
+     "mean": 0.15475839949186954,
+     "max": 0.7416267991065979,
+     "exits": 0,
+     "best": 0.5052584409713745,
+     "deaths": 2685
+    },
+    {
+     "round": 16,
+     "tick": 1030,
+     "maze": 1,
+     "mean": 0.16578556737650724,
+     "max": 0.760765552520752,
+     "exits": 0,
+     "best": 0.5238364338874817,
+     "deaths": 4595
+    },
+    {
+     "round": 17,
+     "tick": 1080,
+     "maze": 1,
+     "mean": 0.17401202092636828,
+     "max": 0.7751196026802063,
+     "exits": 0,
+     "best": 0.5484544038772583,
+     "deaths": 4624
+    },
+    {
+     "round": 18,
+     "tick": 1150,
+     "maze": 1,
+     "mean": 0.1823976969481337,
+     "max": 0.8660287261009216,
+     "exits": 0,
+     "best": 0.5795760154724121,
+     "deaths": 2609
+    },
+    {
+     "round": 19,
+     "tick": 1210,
+     "maze": 1,
+     "mean": 0.18723399532284785,
+     "max": 0.6411483287811279,
+     "exits": 0,
+     "best": 0.5944591760635376,
+     "deaths": 887
+    },
+    {
+     "round": 20,
+     "tick": 1270,
+     "maze": 1,
+     "mean": 0.2834928184747696,
+     "max": 0.5933014154434204,
+     "exits": 0,
+     "best": 0.5944591760635376,
+     "deaths": 4
+    },
+    {
+     "round": 21,
+     "tick": 1320,
+     "maze": 1,
+     "mean": 0.1588972426596142,
+     "max": 0.8516746163368225,
+     "exits": 0,
+     "best": 0.6988590955734253,
+     "deaths": 105
+    },
+    {
+     "round": 22,
+     "tick": 1390,
+     "maze": 1,
+     "mean": 0.15880888425883885,
+     "max": 0.7320573925971985,
+     "exits": 0,
+     "best": 0.6906429529190063,
+     "deaths": 738
+    },
+    {
+     "round": 23,
+     "tick": 1440,
+     "maze": 1,
+     "mean": 0.1563279343624189,
+     "max": 1,
+     "exits": 1,
+     "best": 0.6987098455429077,
+     "deaths": 1930
+    },
+    {
+     "round": 24,
+     "tick": 1500,
+     "maze": 1,
+     "mean": 0.16792601458903209,
+     "max": 0.7416267991065979,
+     "exits": 0,
+     "best": 0.6772547960281372,
+     "deaths": 3408
+    },
+    {
+     "round": 25,
+     "tick": 1560,
+     "maze": 1,
+     "mean": 0.17198747644639326,
+     "max": 0.7942583560943604,
+     "exits": 0,
+     "best": 0.6639621257781982,
+     "deaths": 4083
+    },
+    {
+     "round": 26,
+     "tick": 1620,
+     "maze": 1,
+     "mean": 0.1762523761167835,
+     "max": 1,
+     "exits": 1,
+     "best": 0.6749888062477112,
+     "deaths": 3369
+    },
+    {
+     "round": 27,
+     "tick": 1680,
+     "maze": 1,
+     "mean": 0.17653130225931543,
+     "max": 0.6842105388641357,
+     "exits": 0,
+     "best": 0.6546692252159119,
+     "deaths": 1896
+    },
+    {
+     "round": 28,
+     "tick": 1740,
+     "maze": 1,
+     "mean": 0.18316406845085081,
+     "max": 0.7942583560943604,
+     "exits": 0,
+     "best": 0.6474714279174805,
+     "deaths": 775
+    },
+    {
+     "round": 29,
+     "tick": 1800,
+     "maze": 1,
+     "mean": 0.16184155546849774,
+     "max": 0.7177033424377441,
+     "exits": 0,
+     "best": 0.7036348581314087,
+     "deaths": 217
+    },
+    {
+     "round": 30,
+     "tick": 1860,
+     "maze": 1,
+     "mean": 0.15849599943751783,
+     "max": 0.8277512192726135,
+     "exits": 0,
+     "best": 0.7311807870864868,
+     "deaths": 565
+    },
+    {
+     "round": 31,
+     "tick": 1920,
+     "maze": 1,
+     "mean": 0.15388773331749891,
+     "max": 0.8755980730056763,
+     "exits": 0,
+     "best": 0.7280623912811279,
+     "deaths": 1372
+    },
+    {
+     "round": 32,
+     "tick": 1990,
+     "maze": 1,
+     "mean": 0.16127130308235188,
+     "max": 0.8468899726867676,
+     "exits": 0,
+     "best": 0.7349307537078857,
+     "deaths": 2613
+    },
+    {
+     "round": 33,
+     "tick": 2050,
+     "maze": 1,
+     "mean": 0.1696510062641105,
+     "max": 0.8851674795150757,
+     "exits": 0,
+     "best": 0.7206374406814575,
+     "deaths": 3435
+    },
+    {
+     "round": 34,
+     "tick": 2110,
+     "maze": 1,
+     "mean": 0.17305513916782433,
+     "max": 0.980861246585846,
+     "exits": 0,
+     "best": 0.7354031801223755,
+     "deaths": 3501
+    },
+    {
+     "round": 35,
+     "tick": 2160,
+     "maze": 1,
+     "mean": 0.17810197442668826,
+     "max": 1,
+     "exits": 1,
+     "best": 0.7740211486816406,
+     "deaths": 2651
+    },
+    {
+     "round": 36,
+     "tick": 2230,
+     "maze": 1,
+     "mean": 0.17954213198067415,
+     "max": 0.8851674795150757,
+     "exits": 0,
+     "best": 0.7486865520477295,
+     "deaths": 1440
+    },
+    {
+     "round": 37,
+     "tick": 2290,
+     "maze": 1,
+     "mean": 0.18465977670582195,
+     "max": 0.7751196026802063,
+     "exits": 0,
+     "best": 0.7464250922203064,
+     "deaths": 655
+    },
+    {
+     "round": 38,
+     "tick": 2350,
+     "maze": 1,
+     "mean": 0.1619207734057495,
+     "max": 0.7224880456924438,
+     "exits": 0,
+     "best": 0.73960280418396,
+     "deaths": 555
+    },
+    {
+     "round": 39,
+     "tick": 2410,
+     "maze": 1,
+     "mean": 0.1567892174541179,
+     "max": 0.7990430593490601,
+     "exits": 0,
+     "best": 0.7392770051956177,
+     "deaths": 1082
+    },
+    {
+     "round": 40,
+     "tick": 2480,
+     "maze": 1,
+     "mean": 0.16221222211315325,
+     "max": 0.9377990365028381,
+     "exits": 0,
+     "best": 0.7663934230804443,
+     "deaths": 1997
+    },
+    {
+     "round": 41,
+     "tick": 2520,
+     "maze": 1,
+     "mean": 0.1695154172422172,
+     "max": 1,
+     "exits": 2,
+     "best": 0.7848520278930664,
+     "deaths": 2855
+    },
+    {
+     "round": 42,
+     "tick": 2590,
+     "maze": 1,
+     "mean": 0.17774129154265614,
+     "max": 1,
+     "exits": 5,
+     "best": 0.748379647731781,
+     "deaths": 3211
+    },
+    {
+     "round": 43,
+     "tick": 2650,
+     "maze": 1,
+     "mean": 0.17928626862901423,
+     "max": 0.9569377899169922,
+     "exits": 0,
+     "best": 0.7479729056358337,
+     "deaths": 2931
+    },
+    {
+     "round": 44,
+     "tick": 2710,
+     "maze": 1,
+     "mean": 0.181632036362899,
+     "max": 1,
+     "exits": 3,
+     "best": 0.738943338394165,
+     "deaths": 2082
+    },
+    {
+     "round": 45,
+     "tick": 2770,
+     "maze": 1,
+     "mean": 0.17369570813350868,
+     "max": 0.8708133697509766,
+     "exits": 0,
+     "best": 0.7271885871887207,
+     "deaths": 1207
+    },
+    {
+     "round": 46,
+     "tick": 2830,
+     "maze": 1,
+     "mean": 0.17877170514310584,
+     "max": 1,
+     "exits": 2,
+     "best": 0.824931263923645,
+     "deaths": 779
+    },
+    {
+     "round": 47,
+     "tick": 2890,
+     "maze": 1,
+     "mean": 0.1577832310823566,
+     "max": 1,
+     "exits": 1,
+     "best": 0.923743724822998,
+     "deaths": 944
+    },
+    {
+     "round": 48,
+     "tick": 2950,
+     "maze": 1,
+     "mean": 0.16940923781156844,
+     "max": 1,
+     "exits": 6,
+     "best": 0.8346076011657715,
+     "deaths": 1562
+    },
+    {
+     "round": 49,
+     "tick": 3010,
+     "maze": 1,
+     "mean": 0.17178069544044924,
+     "max": 1,
+     "exits": 12,
+     "best": 0.8192731738090515,
+     "deaths": 2310
+    },
+    {
+     "round": 50,
+     "tick": 3060,
+     "maze": 1,
+     "mean": 0.17593637053853828,
+     "max": 1,
+     "exits": 5,
+     "best": 0.7978631854057312,
+     "deaths": 2983
+    },
+    {
+     "round": 51,
+     "tick": 3120,
+     "maze": 1,
+     "mean": 0.18065525342409267,
+     "max": 1,
+     "exits": 10,
+     "best": 0.8196588754653931,
+     "deaths": 2843
+    },
+    {
+     "round": 52,
+     "tick": 3190,
+     "maze": 1,
+     "mean": 0.17658266519142535,
+     "max": 1,
+     "exits": 6,
+     "best": 0.8632519841194153,
+     "deaths": 2441
+    },
+    {
+     "round": 53,
+     "tick": 3240,
+     "maze": 1,
+     "mean": 0.18064202848914312,
+     "max": 1,
+     "exits": 4,
+     "best": 0.8128090500831604,
+     "deaths": 1733
+    },
+    {
+     "round": 54,
+     "tick": 3310,
+     "maze": 1,
+     "mean": 0.17609895126681194,
+     "max": 1,
+     "exits": 2,
+     "best": 0.7878738641738892,
+     "deaths": 1111
+    },
+    {
+     "round": 55,
+     "tick": 3370,
+     "maze": 1,
+     "mean": 0.1752278642877653,
+     "max": 1,
+     "exits": 6,
+     "best": 0.9265117049217224,
+     "deaths": 1052
+    },
+    {
+     "round": 56,
+     "tick": 3420,
+     "maze": 1,
+     "mean": 0.17471700789203776,
+     "max": 1,
+     "exits": 9,
+     "best": 0.8557751178741455,
+     "deaths": 1293
+    },
+    {
+     "round": 57,
+     "tick": 3490,
+     "maze": 1,
+     "mean": 0.17379347003820375,
+     "max": 1,
+     "exits": 15,
+     "best": 0.8325897455215454,
+     "deaths": 1905
+    },
+    {
+     "round": 58,
+     "tick": 3540,
+     "maze": 1,
+     "mean": 0.16806781153427436,
+     "max": 1,
+     "exits": 8,
+     "best": 0.8353192806243896,
+     "deaths": 2560
+    },
+    {
+     "round": 59,
+     "tick": 3600,
+     "maze": 1,
+     "mean": 0.17775584307400807,
+     "max": 1,
+     "exits": 4,
+     "best": 0.8381924033164978,
+     "deaths": 2782
+    },
+    {
+     "round": 60,
+     "tick": 3660,
+     "maze": 1,
+     "mean": 0.18049417866095332,
+     "max": 1,
+     "exits": 7,
+     "best": 0.8404693603515625,
+     "deaths": 2620
+    },
+    {
+     "round": 61,
+     "tick": 3720,
+     "maze": 1,
+     "mean": 0.17372731682218734,
+     "max": 1,
+     "exits": 2,
+     "best": 0.798872172832489,
+     "deaths": 1987
+    },
+    {
+     "round": 62,
+     "tick": 3790,
+     "maze": 1,
+     "mean": 0.17740381752995596,
+     "max": 1,
+     "exits": 5,
+     "best": 0.8435890674591064,
+     "deaths": 1460
+    },
+    {
+     "round": 63,
+     "tick": 3840,
+     "maze": 1,
+     "mean": 0.18166245584375398,
+     "max": 1,
+     "exits": 6,
+     "best": 0.847495973110199,
+     "deaths": 1229
+    },
+    {
+     "round": 64,
+     "tick": 3910,
+     "maze": 1,
+     "mean": 0.17364221273434757,
+     "max": 1,
+     "exits": 9,
+     "best": 0.889691174030304,
+     "deaths": 1219
+    },
+    {
+     "round": 65,
+     "tick": 3970,
+     "maze": 1,
+     "mean": 0.17186558630168264,
+     "max": 1,
+     "exits": 8,
+     "best": 0.8934667706489563,
+     "deaths": 1723
+    },
+    {
+     "round": 66,
+     "tick": 4030,
+     "maze": 1,
+     "mean": 0.17344337392440046,
+     "max": 1,
+     "exits": 14,
+     "best": 0.9043980240821838,
+     "deaths": 2235
+    },
+    {
+     "round": 67,
+     "tick": 4090,
+     "maze": 1,
+     "mean": 0.1775844027915324,
+     "max": 1,
+     "exits": 12,
+     "best": 0.9155290722846985,
+     "deaths": 2510
+    },
+    {
+     "round": 68,
+     "tick": 4140,
+     "maze": 1,
+     "mean": 0.17868588246231856,
+     "max": 1,
+     "exits": 10,
+     "best": 0.8442347645759583,
+     "deaths": 2580
+    },
+    {
+     "round": 69,
+     "tick": 4200,
+     "maze": 1,
+     "mean": 0.17683832936657504,
+     "max": 1,
+     "exits": 5,
+     "best": 0.8248159885406494,
+     "deaths": 2329
+    },
+    {
+     "round": 70,
+     "tick": 4260,
+     "maze": 1,
+     "mean": 0.1786091100503881,
+     "max": 1,
+     "exits": 6,
+     "best": 0.8110861778259277,
+     "deaths": 1737
+    },
+    {
+     "round": 71,
+     "tick": 4320,
+     "maze": 1,
+     "mean": 0.1757301773640728,
+     "max": 1,
+     "exits": 3,
+     "best": 0.786259651184082,
+     "deaths": 1362
+    },
+    {
+     "round": 72,
+     "tick": 4390,
+     "maze": 1,
+     "mean": 0.1741898996744327,
+     "max": 1,
+     "exits": 4,
+     "best": 0.7966625094413757,
+     "deaths": 1336
+    },
+    {
+     "round": 73,
+     "tick": 4440,
+     "maze": 1,
+     "mean": 0.1696530893145251,
+     "max": 1,
+     "exits": 7,
+     "best": 0.8204628229141235,
+     "deaths": 1541
+    },
+    {
+     "round": 74,
+     "tick": 4500,
+     "maze": 1,
+     "mean": 0.17343626691185474,
+     "max": 1,
+     "exits": 7,
+     "best": 0.794658899307251,
+     "deaths": 1922
+    },
+    {
+     "round": 75,
+     "tick": 4560,
+     "maze": 1,
+     "mean": 0.18071559949428825,
+     "max": 1,
+     "exits": 16,
+     "best": 0.8198633193969727,
+     "deaths": 2339
+    },
+    {
+     "round": 76,
+     "tick": 4620,
+     "maze": 1,
+     "mean": 0.17402027420045094,
+     "max": 1,
+     "exits": 17,
+     "best": 0.866775631904602,
+     "deaths": 2493
+    },
+    {
+     "round": 77,
+     "tick": 4690,
+     "maze": 1,
+     "mean": 0.18313816957131118,
+     "max": 1,
+     "exits": 11,
+     "best": 0.8829391002655029,
+     "deaths": 2338
+    },
+    {
+     "round": 78,
+     "tick": 4740,
+     "maze": 1,
+     "mean": 0.17904921348858488,
+     "max": 1,
+     "exits": 4,
+     "best": 0.826621949672699,
+     "deaths": 2039
+    },
+    {
+     "round": 79,
+     "tick": 4810,
+     "maze": 1,
+     "mean": 0.1813819072045605,
+     "max": 1,
+     "exits": 9,
+     "best": 0.8131017088890076,
+     "deaths": 1667
+    },
+    {
+     "round": 80,
+     "tick": 4860,
+     "maze": 1,
+     "mean": 0.1831635454044131,
+     "max": 1,
+     "exits": 12,
+     "best": 0.8319829702377319,
+     "deaths": 1355
+    },
+    {
+     "round": 81,
+     "tick": 4920,
+     "maze": 1,
+     "mean": 0.17696914166993716,
+     "max": 1,
+     "exits": 11,
+     "best": 0.8422684669494629,
+     "deaths": 1487
+    },
+    {
+     "round": 82,
+     "tick": 4980,
+     "maze": 1,
+     "mean": 0.17715531457639336,
+     "max": 1,
+     "exits": 16,
+     "best": 0.9281139969825745,
+     "deaths": 1846
+    },
+    {
+     "round": 83,
+     "tick": 5040,
+     "maze": 1,
+     "mean": 0.1702981445749167,
+     "max": 1,
+     "exits": 9,
+     "best": 0.8982922434806824,
+     "deaths": 2107
+    },
+    {
+     "round": 84,
+     "tick": 5100,
+     "maze": 1,
+     "mean": 0.1723087702973608,
+     "max": 1,
+     "exits": 11,
+     "best": 0.8644618988037109,
+     "deaths": 2314
+    },
+    {
+     "round": 85,
+     "tick": 5170,
+     "maze": 1,
+     "mean": 0.17737525913121865,
+     "max": 1,
+     "exits": 13,
+     "best": 0.825600266456604,
+     "deaths": 2338
+    },
+    {
+     "round": 86,
+     "tick": 5230,
+     "maze": 1,
+     "mean": 0.1803690297980944,
+     "max": 1,
+     "exits": 7,
+     "best": 0.8186373710632324,
+     "deaths": 2123
+    },
+    {
+     "round": 87,
+     "tick": 5300,
+     "maze": 1,
+     "mean": 0.17670520989557398,
+     "max": 1,
+     "exits": 16,
+     "best": 0.8783120512962341,
+     "deaths": 1851
+    },
+    {
+     "round": 88,
+     "tick": 5340,
+     "maze": 1,
+     "mean": 0.17901731390424103,
+     "max": 1,
+     "exits": 9,
+     "best": 0.8840768337249756,
+     "deaths": 1546
+    },
+    {
+     "round": 89,
+     "tick": 5410,
+     "maze": 1,
+     "mean": 0.17184904704130993,
+     "max": 1,
+     "exits": 7,
+     "best": 0.8253370523452759,
+     "deaths": 1544
+    }
+   ],
+   "wins": [
+    {
+     "maze": 1,
+     "ticks": 1420,
+     "seconds": 47.333333333333336,
+     "lineage": 107,
+     "round": 23
+    }
+   ],
+   "meanGenome": [
+    1.4336257177865264,
+    1.0398709772744041,
+    1.4898616621594556,
+    1.3823062798037427,
+    0.966767527119373,
+    0.9874199406094704,
+    0.9397283190282906,
+    0.9967997180956445
+   ]
+  },
+  {
+   "c": "d",
+   "seed": 6,
+   "url": "http://localhost:8132/index.html?genome=random&evolve=0&seed=6&fast=10&advance=0",
+   "errors": [],
+   "rounds": [
+    {
+     "round": 0,
+     "tick": 60,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 1,
+     "tick": 120,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 2,
+     "tick": 190,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 3,
+     "tick": 260,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 4,
+     "tick": 300,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0,
+     "deaths": 0
+    },
+    {
+     "round": 5,
+     "tick": 370,
+     "maze": 1,
+     "mean": 0.17261904552578927,
+     "max": 0.2678571343421936,
+     "exits": 0,
+     "best": 0.3348214030265808,
+     "deaths": 5
+    },
+    {
+     "round": 6,
+     "tick": 430,
+     "maze": 1,
+     "mean": 0.2746379457452555,
+     "max": 0.5952380895614624,
+     "exits": 0,
+     "best": 0.6547619104385376,
+     "deaths": 194
+    },
+    {
+     "round": 7,
+     "tick": 490,
+     "maze": 1,
+     "mean": 0.13381153631969336,
+     "max": 0.75,
+     "exits": 0,
+     "best": 0.5832216739654541,
+     "deaths": 5340
+    },
+    {
+     "round": 8,
+     "tick": 550,
+     "maze": 1,
+     "mean": 0.1388871084029118,
+     "max": 0.7678571343421936,
+     "exits": 0,
+     "best": 0.5753980278968811,
+     "deaths": 5552
+    },
+    {
+     "round": 9,
+     "tick": 600,
+     "maze": 1,
+     "mean": 0.13710147506755768,
+     "max": 0.7023809552192688,
+     "exits": 0,
+     "best": 0.5685524344444275,
+     "deaths": 5235
+    },
+    {
+     "round": 10,
+     "tick": 670,
+     "maze": 1,
+     "mean": 0.1094006575515558,
+     "max": 0.25,
+     "exits": 0,
+     "best": 0.5685524344444275,
+     "deaths": 58
+    },
+    {
+     "round": 11,
+     "tick": 730,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.5685524344444275,
+     "deaths": 0
+    },
+    {
+     "round": 12,
+     "tick": 790,
+     "maze": 1,
+     "mean": 0,
+     "max": 0,
+     "exits": 0,
+     "best": 0.5685524344444275,
+     "deaths": 0
+    },
+    {
+     "round": 13,
+     "tick": 850,
+     "maze": 1,
+     "mean": 0.22773368684230028,
+     "max": 0.625,
+     "exits": 0,
+     "best": 0.6167367100715637,
+     "deaths": 27
+    },
+    {
+     "round": 14,
+     "tick": 900,
+     "maze": 1,
+     "mean": 0.13063942818470559,
+     "max": 1,
+     "exits": 1,
+     "best": 0.5696621537208557,
+     "deaths": 951
+    },
+    {
+     "round": 15,
+     "tick": 970,
+     "maze": 1,
+     "mean": 0.12647216629832378,
+     "max": 1,
+     "exits": 1,
+     "best": 0.5505915880203247,
+     "deaths": 2709
+    },
+    {
+     "round": 16,
+     "tick": 1020,
+     "maze": 1,
+     "mean": 0.1313926325692025,
+     "max": 1,
+     "exits": 4,
+     "best": 0.5486660003662109,
+     "deaths": 4624
+    },
+    {
+     "round": 17,
+     "tick": 1080,
+     "maze": 1,
+     "mean": 0.14982132675582385,
+     "max": 1,
+     "exits": 1,
+     "best": 0.5808696746826172,
+     "deaths": 4524
+    },
+    {
+     "round": 18,
+     "tick": 1150,
+     "maze": 1,
+     "mean": 0.17029438585553344,
+     "max": 1,
+     "exits": 1,
+     "best": 0.6198714971542358,
+     "deaths": 2686
+    },
+    {
+     "round": 19,
+     "tick": 1210,
+     "maze": 1,
+     "mean": 0.1823348252560831,
+     "max": 0.773809552192688,
+     "exits": 0,
+     "best": 0.6198714971542358,
+     "deaths": 862
+    },
+    {
+     "round": 20,
+     "tick": 1260,
+     "maze": 1,
+     "mean": 0.1130952425301075,
+     "max": 0.1547619104385376,
+     "exits": 0,
+     "best": 0.6198714971542358,
+     "deaths": 2
+    },
+    {
+     "round": 21,
+     "tick": 1320,
+     "maze": 1,
+     "mean": 0.16248524278279178,
+     "max": 1,
+     "exits": 3,
+     "best": 0.808910071849823,
+     "deaths": 121
+    },
+    {
+     "round": 22,
+     "tick": 1380,
+     "maze": 1,
+     "mean": 0.13762287862708758,
+     "max": 1,
+     "exits": 5,
+     "best": 0.7695172429084778,
+     "deaths": 746
+    },
+    {
+     "round": 23,
+     "tick": 1440,
+     "maze": 1,
+     "mean": 0.1472821683847898,
+     "max": 1,
+     "exits": 12,
+     "best": 0.704287052154541,
+     "deaths": 1933
+    },
+    {
+     "round": 24,
+     "tick": 1500,
+     "maze": 1,
+     "mean": 0.14869601629745474,
+     "max": 1,
+     "exits": 16,
+     "best": 0.7422655820846558,
+     "deaths": 3461
+    },
+    {
+     "round": 25,
+     "tick": 1570,
+     "maze": 1,
+     "mean": 0.15201567599772225,
+     "max": 1,
+     "exits": 8,
+     "best": 0.7232095003128052,
+     "deaths": 4038
+    },
+    {
+     "round": 26,
+     "tick": 1620,
+     "maze": 1,
+     "mean": 0.16273484002600366,
+     "max": 1,
+     "exits": 3,
+     "best": 0.7128676176071167,
+     "deaths": 3323
+    },
+    {
+     "round": 27,
+     "tick": 1680,
+     "maze": 1,
+     "mean": 0.16321845502275148,
+     "max": 0.9404761791229248,
+     "exits": 0,
+     "best": 0.6907235980033875,
+     "deaths": 1942
+    },
+    {
+     "round": 28,
+     "tick": 1750,
+     "maze": 1,
+     "mean": 0.1661515576140648,
+     "max": 1,
+     "exits": 1,
+     "best": 0.7432039380073547,
+     "deaths": 728
+    },
+    {
+     "round": 29,
+     "tick": 1800,
+     "maze": 1,
+     "mean": 0.17422360218251529,
+     "max": 1,
+     "exits": 5,
+     "best": 0.8952427506446838,
+     "deaths": 230
+    },
+    {
+     "round": 30,
+     "tick": 1870,
+     "maze": 1,
+     "mean": 0.15140891295233996,
+     "max": 1,
+     "exits": 9,
+     "best": 0.8525668978691101,
+     "deaths": 545
+    },
+    {
+     "round": 31,
+     "tick": 1930,
+     "maze": 1,
+     "mean": 0.14748904449803815,
+     "max": 1,
+     "exits": 12,
+     "best": 0.8775111436843872,
+     "deaths": 1456
+    },
+    {
+     "round": 32,
+     "tick": 1980,
+     "maze": 1,
+     "mean": 0.1517354602885291,
+     "max": 1,
+     "exits": 22,
+     "best": 0.881222128868103,
+     "deaths": 2665
+    },
+    {
+     "round": 33,
+     "tick": 2050,
+     "maze": 1,
+     "mean": 0.1515904551360424,
+     "max": 1,
+     "exits": 10,
+     "best": 0.8566253781318665,
+     "deaths": 3399
+    },
+    {
+     "round": 34,
+     "tick": 2100,
+     "maze": 1,
+     "mean": 0.1601456556270041,
+     "max": 1,
+     "exits": 5,
+     "best": 0.8512250781059265,
+     "deaths": 3423
+    },
+    {
+     "round": 35,
+     "tick": 2170,
+     "maze": 1,
+     "mean": 0.16278557061033452,
+     "max": 1,
+     "exits": 4,
+     "best": 0.8244289755821228,
+     "deaths": 2618
+    },
+    {
+     "round": 36,
+     "tick": 2220,
+     "maze": 1,
+     "mean": 0.16871475525195145,
+     "max": 1,
+     "exits": 2,
+     "best": 0.8708502650260925,
+     "deaths": 1427
+    },
+    {
+     "round": 37,
+     "tick": 2280,
+     "maze": 1,
+     "mean": 0.16575481352125498,
+     "max": 1,
+     "exits": 3,
+     "best": 0.8708502650260925,
+     "deaths": 705
+    },
+    {
+     "round": 38,
+     "tick": 2350,
+     "maze": 1,
+     "mean": 0.1543345013453956,
+     "max": 1,
+     "exits": 7,
+     "best": 0.9411427974700928,
+     "deaths": 571
+    },
+    {
+     "round": 39,
+     "tick": 2410,
+     "maze": 1,
+     "mean": 0.15109849663957503,
+     "max": 1,
+     "exits": 13,
+     "best": 0.9418357014656067,
+     "deaths": 1126
+    },
+    {
+     "round": 40,
+     "tick": 2470,
+     "maze": 1,
+     "mean": 0.14714984108451346,
+     "max": 1,
+     "exits": 8,
+     "best": 0.8868610262870789,
+     "deaths": 2012
+    },
+    {
+     "round": 41,
+     "tick": 2520,
+     "maze": 1,
+     "mean": 0.15438725113278567,
+     "max": 1,
+     "exits": 17,
+     "best": 0.9143741726875305,
+     "deaths": 2828
+    },
+    {
+     "round": 42,
+     "tick": 2580,
+     "maze": 1,
+     "mean": 0.1556106754310468,
+     "max": 1,
+     "exits": 11,
+     "best": 0.8941203355789185,
+     "deaths": 3247
+    },
+    {
+     "round": 43,
+     "tick": 2640,
+     "maze": 1,
+     "mean": 0.1578616759562575,
+     "max": 1,
+     "exits": 3,
+     "best": 0.7919556498527527,
+     "deaths": 2890
+    },
+    {
+     "round": 44,
+     "tick": 2700,
+     "maze": 1,
+     "mean": 0.1690022234365202,
+     "max": 1,
+     "exits": 3,
+     "best": 0.8103213310241699,
+     "deaths": 1993
+    },
+    {
+     "round": 45,
+     "tick": 2760,
+     "maze": 1,
+     "mean": 0.16312543990825182,
+     "max": 1,
+     "exits": 4,
+     "best": 0.8130582571029663,
+     "deaths": 1222
+    },
+    {
+     "round": 46,
+     "tick": 2820,
+     "maze": 1,
+     "mean": 0.1626465887906243,
+     "max": 1,
+     "exits": 6,
+     "best": 0.8617472052574158,
+     "deaths": 804
+    },
+    {
+     "round": 47,
+     "tick": 2880,
+     "maze": 1,
+     "mean": 0.1556018856500611,
+     "max": 1,
+     "exits": 7,
+     "best": 0.88340163230896,
+     "deaths": 985
+    },
+    {
+     "round": 48,
+     "tick": 2940,
+     "maze": 1,
+     "mean": 0.1519846135532286,
+     "max": 1,
+     "exits": 14,
+     "best": 0.942785918712616,
+     "deaths": 1631
+    },
+    {
+     "round": 49,
+     "tick": 3000,
+     "maze": 1,
+     "mean": 0.15288951202368242,
+     "max": 1,
+     "exits": 12,
+     "best": 0.9000811576843262,
+     "deaths": 2273
+    },
+    {
+     "round": 50,
+     "tick": 3060,
+     "maze": 1,
+     "mean": 0.15568774345768624,
+     "max": 1,
+     "exits": 16,
+     "best": 0.8603510856628418,
+     "deaths": 2951
+    },
+    {
+     "round": 51,
+     "tick": 3120,
+     "maze": 1,
+     "mean": 0.1619110296379056,
+     "max": 1,
+     "exits": 8,
+     "best": 0.8606641292572021,
+     "deaths": 2850
+    },
+    {
+     "round": 52,
+     "tick": 3180,
+     "maze": 1,
+     "mean": 0.16553530769346103,
+     "max": 1,
+     "exits": 5,
+     "best": 0.8326732516288757,
+     "deaths": 2336
+    },
+    {
+     "round": 53,
+     "tick": 3250,
+     "maze": 1,
+     "mean": 0.16881894092943708,
+     "max": 1,
+     "exits": 12,
+     "best": 0.882474422454834,
+     "deaths": 1770
+    },
+    {
+     "round": 54,
+     "tick": 3300,
+     "maze": 1,
+     "mean": 0.16705331741553595,
+     "max": 1,
+     "exits": 10,
+     "best": 0.9095688462257385,
+     "deaths": 1170
+    },
+    {
+     "round": 55,
+     "tick": 3360,
+     "maze": 1,
+     "mean": 0.15618136413651312,
+     "max": 1,
+     "exits": 10,
+     "best": 0.8902696371078491,
+     "deaths": 1019
+    },
+    {
+     "round": 56,
+     "tick": 3430,
+     "maze": 1,
+     "mean": 0.15331837786477226,
+     "max": 1,
+     "exits": 17,
+     "best": 0.8981887698173523,
+     "deaths": 1369
+    },
+    {
+     "round": 57,
+     "tick": 3480,
+     "maze": 1,
+     "mean": 0.15778818057089178,
+     "max": 1,
+     "exits": 13,
+     "best": 0.8918969035148621,
+     "deaths": 1961
+    },
+    {
+     "round": 58,
+     "tick": 3550,
+     "maze": 1,
+     "mean": 0.15541826134389083,
+     "max": 1,
+     "exits": 21,
+     "best": 0.9120257496833801,
+     "deaths": 2503
+    },
+    {
+     "round": 59,
+     "tick": 3610,
+     "maze": 1,
+     "mean": 0.15895322722399377,
+     "max": 1,
+     "exits": 15,
+     "best": 0.9265483021736145,
+     "deaths": 2704
+    },
+    {
+     "round": 60,
+     "tick": 3670,
+     "maze": 1,
+     "mean": 0.16125392703868718,
+     "max": 1,
+     "exits": 9,
+     "best": 0.916083812713623,
+     "deaths": 2548
+    },
+    {
+     "round": 61,
+     "tick": 3730,
+     "maze": 1,
+     "mean": 0.1612991541479818,
+     "max": 1,
+     "exits": 10,
+     "best": 0.9515265226364136,
+     "deaths": 2066
+    },
+    {
+     "round": 62,
+     "tick": 3790,
+     "maze": 1,
+     "mean": 0.16234684705440883,
+     "max": 1,
+     "exits": 7,
+     "best": 0.9482114315032959,
+     "deaths": 1473
+    },
+    {
+     "round": 63,
+     "tick": 3850,
+     "maze": 1,
+     "mean": 0.15790000095516443,
+     "max": 1,
+     "exits": 10,
+     "best": 0.9470813274383545,
+     "deaths": 1250
+    },
+    {
+     "round": 64,
+     "tick": 3920,
+     "maze": 1,
+     "mean": 0.1578796022325937,
+     "max": 1,
+     "exits": 14,
+     "best": 0.9775402545928955,
+     "deaths": 1304
+    },
+    {
+     "round": 65,
+     "tick": 3970,
+     "maze": 1,
+     "mean": 0.1585342416830722,
+     "max": 1,
+     "exits": 23,
+     "best": 0.9794704914093018,
+     "deaths": 1671
+    },
+    {
+     "round": 66,
+     "tick": 4020,
+     "maze": 1,
+     "mean": 0.15372470743933844,
+     "max": 1,
+     "exits": 15,
+     "best": 0.9316114783287048,
+     "deaths": 2198
+    },
+    {
+     "round": 67,
+     "tick": 4090,
+     "maze": 1,
+     "mean": 0.15658324567089466,
+     "max": 1,
+     "exits": 17,
+     "best": 0.9558780193328857,
+     "deaths": 2523
+    },
+    {
+     "round": 68,
+     "tick": 4140,
+     "maze": 1,
+     "mean": 0.16139640335745004,
+     "max": 1,
+     "exits": 16,
+     "best": 0.9492166638374329,
+     "deaths": 2583
+    },
+    {
+     "round": 69,
+     "tick": 4200,
+     "maze": 1,
+     "mean": 0.15645711774200707,
+     "max": 1,
+     "exits": 8,
+     "best": 0.9417476058006287,
+     "deaths": 2177
+    },
+    {
+     "round": 70,
+     "tick": 4260,
+     "maze": 1,
+     "mean": 0.15554546814853862,
+     "max": 1,
+     "exits": 5,
+     "best": 0.937284529209137,
+     "deaths": 1770
+    },
+    {
+     "round": 71,
+     "tick": 4320,
+     "maze": 1,
+     "mean": 0.1626296384787544,
+     "max": 1,
+     "exits": 14,
+     "best": 0.9655147790908813,
+     "deaths": 1529
+    },
+    {
+     "round": 72,
+     "tick": 4380,
+     "maze": 1,
+     "mean": 0.16251577992151342,
+     "max": 1,
+     "exits": 11,
+     "best": 0.9582016468048096,
+     "deaths": 1358
+    },
+    {
+     "round": 73,
+     "tick": 4440,
+     "maze": 1,
+     "mean": 0.15352474416490475,
+     "max": 1,
+     "exits": 15,
+     "best": 1.002917766571045,
+     "deaths": 1530
+    },
+    {
+     "round": 74,
+     "tick": 4500,
+     "maze": 1,
+     "mean": 0.15336354831687804,
+     "max": 1,
+     "exits": 16,
+     "best": 0.9621614813804626,
+     "deaths": 1907
+    },
+    {
+     "round": 75,
+     "tick": 4560,
+     "maze": 1,
+     "mean": 0.15961574566717962,
+     "max": 1,
+     "exits": 18,
+     "best": 0.9966236352920532,
+     "deaths": 2292
+    },
+    {
+     "round": 76,
+     "tick": 4620,
+     "maze": 1,
+     "mean": 0.15856474665452808,
+     "max": 1,
+     "exits": 16,
+     "best": 1.0297794342041016,
+     "deaths": 2387
+    },
+    {
+     "round": 77,
+     "tick": 4680,
+     "maze": 1,
+     "mean": 0.16281103579100464,
+     "max": 1,
+     "exits": 14,
+     "best": 1.0150420665740967,
+     "deaths": 2396
+    },
+    {
+     "round": 78,
+     "tick": 4740,
+     "maze": 1,
+     "mean": 0.16022163634610154,
+     "max": 1,
+     "exits": 17,
+     "best": 0.9190115928649902,
+     "deaths": 2054
+    },
+    {
+     "round": 79,
+     "tick": 4810,
+     "maze": 1,
+     "mean": 0.16106358862922576,
+     "max": 1,
+     "exits": 11,
+     "best": 0.9962843060493469,
+     "deaths": 1670
+    },
+    {
+     "round": 80,
+     "tick": 4860,
+     "maze": 1,
+     "mean": 0.16283985402566603,
+     "max": 1,
+     "exits": 15,
+     "best": 1.004095435142517,
+     "deaths": 1501
+    },
+    {
+     "round": 81,
+     "tick": 4920,
+     "maze": 1,
+     "mean": 0.15546975715992015,
+     "max": 1,
+     "exits": 10,
+     "best": 0.9921525120735168,
+     "deaths": 1480
+    },
+    {
+     "round": 82,
+     "tick": 4980,
+     "maze": 1,
+     "mean": 0.16356231640293553,
+     "max": 1,
+     "exits": 27,
+     "best": 0.9721041917800903,
+     "deaths": 1672
+    },
+    {
+     "round": 83,
+     "tick": 5040,
+     "maze": 1,
+     "mean": 0.15928846431386304,
+     "max": 1,
+     "exits": 17,
+     "best": 0.9681713581085205,
+     "deaths": 2079
+    },
+    {
+     "round": 84,
+     "tick": 5120,
+     "maze": 1,
+     "mean": 0.16430127744061754,
+     "max": 1,
+     "exits": 24,
+     "best": 0.9808449745178223,
+     "deaths": 2295
+    },
+    {
+     "round": 85,
+     "tick": 5160,
+     "maze": 1,
+     "mean": 0.16076494620201434,
+     "max": 1,
+     "exits": 20,
+     "best": 0.9962853193283081,
+     "deaths": 2350
+    },
+    {
+     "round": 86,
+     "tick": 5230,
+     "maze": 1,
+     "mean": 0.15838772174354296,
+     "max": 1,
+     "exits": 15,
+     "best": 0.992042601108551,
+     "deaths": 2167
+    },
+    {
+     "round": 87,
+     "tick": 5290,
+     "maze": 1,
+     "mean": 0.16525236323229536,
+     "max": 1,
+     "exits": 18,
+     "best": 1.0344297885894775,
+     "deaths": 1936
+    },
+    {
+     "round": 88,
+     "tick": 5340,
+     "maze": 1,
+     "mean": 0.16343340924385835,
+     "max": 1,
+     "exits": 11,
+     "best": 1.0169579982757568,
+     "deaths": 1644
+    },
+    {
+     "round": 89,
+     "tick": 5410,
+     "maze": 1,
+     "mean": 0.16011196184193804,
+     "max": 1,
+     "exits": 16,
+     "best": 0.9716920256614685,
+     "deaths": 1512
+    },
+    {
+     "round": 90,
+     "tick": 5470,
+     "maze": 1,
+     "mean": 0.16004968335928169,
+     "max": 1,
+     "exits": 17,
+     "best": 0.9767915606498718,
+     "deaths": 1639
+    }
+   ],
+   "wins": [
+    {
+     "maze": 1,
+     "ticks": 880,
+     "seconds": 29.333333333333332,
+     "lineage": 100,
+     "round": 14
+    }
+   ],
+   "meanGenome": [
+    1.571072228713092,
+    1.022518547506479,
+    1.5323683504384462,
+    1.5697190532173408,
+    1.010205446236796,
+    0.9641507312044268,
+    0.9791632382184616,
+    0.9904514398604078
+   ]
+  }
+ ]
+}
