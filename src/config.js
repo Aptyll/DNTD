@@ -86,6 +86,13 @@ export const CONFIG = {
 
   // How often (ticks) the CPU checks the GPU for a unit at the exit.
   winCheckInterval: 6,
+
+  // Winner-path replay (src/render/pathRecorder.js) and the Night view's transitions.
+  replay: {
+    samplePeriod: 8, // ticks between path samples; a unit moves at most ~3 cells in that time
+    seconds: 4, // default replay length when no run controller decides it
+    flipSeconds: 1.8, // tile-flip transition between mazes
+  },
 };
 
 // Size of maze number n (1-based).
