@@ -17,6 +17,7 @@ import { Harvester } from './harvest.js';
 import { SafeZone } from './safeZone.js';
 import { applyTraits } from './traits.js';
 import { Hud } from '../ui/hud.js';
+import { isTouch, touchHold, TAP_SLOP } from '../ui/touch.js';
 
 /**
  * @param {object} o
@@ -175,7 +176,8 @@ export function installEconomy({ renderer, sim, canvas, getCamera }) {
       b.className = 'dn-btn' + (economy.canAfford(cost) ? ' ready' : ' poor');
       const shape = t === 'tier2' ? '<circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>' : t === 'tier3' ? '<path d="M12 4l8 8-8 8-8-8z" fill="currentColor" stroke="none"/>' : '<rect x="5" y="5" width="14" height="14" rx="3.5" fill="currentColor" stroke="none"/>';
       b.innerHTML = `<div class="disc"><svg viewBox="0 0 24 24" width="22" height="22">${shape}</svg></div><div class="cost"><span>${cost}</span></div>`;
-      b.addEventListener('pointermove', (e) => hud.tip.show(`<b>${d.name}</b><br>+${(d.incomePerLevel * economy.incomeMult).toFixed(0)} energy/s per level<br>Build: <span class="num">${cost}</span>`, e.clientX, e.clientY, b));
+      b._tip = () => `<b>${d.name}</b><br>+${(d.incomePerLevel * economy.incomeMult).toFixed(0)} energy/s per level<br>Build: <span class="num">${cost}</span>`;
+      b.addEventListener('pointermove', (e) => !isTouch(e) && hud.tip.show(b._tip(), e.clientX, e.clientY, b));
       b.addEventListener('pointerleave', () => hud.tip.hide(b));
       b.addEventListener('click', () => {
         if (economy.build(cell, t)) {
@@ -187,35 +189,87 @@ export function installEconomy({ renderer, sim, canvas, getCamera }) {
     }
     document.body.appendChild(picker);
   }
+  /**
+   * Plot under a screen point. Fingers are blunt and plots can be only ~20 px on a phone, so a
+   * touch also takes the nearest plot within about a fingertip (24 px).
+   */
+  function pickAt(cx, cy, touch) {
+    const w = screenToWorld(cx, cy);
+    const cell = safeZone.pick(w.x, w.y);
+    if (cell >= 0 || !touch || !safeZone.geo) return cell;
+    const cam = getCamera();
+    const r = canvas.getBoundingClientRect();
+    const cpp = cam.right !== undefined ? (cam.right - cam.left) / Math.max(1, r.width) : 1;
+    let best = -1;
+    let bestD = 24 * cpp;
+    safeZone.geo.plots.forEach((p, i) => {
+      const d = Math.hypot(w.x - p.x, w.y - p.y) - p.size * 0.5;
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return best;
+  }
   canvas.addEventListener('pointerdown', (e) => {
-    down = { x: e.clientX, y: e.clientY };
+    down = { x: e.clientX, y: e.clientY, id: e.pointerId };
     closePicker();
   });
   canvas.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    const touch = isTouch(e);
+    if (!down || down.id !== e.pointerId || Math.hypot(e.clientX - down.x, e.clientY - down.y) > (touch ? TAP_SLOP : 5)) return;
     down = null;
-    const w = screenToWorld(e.clientX, e.clientY);
-    const cell = safeZone.pick(w.x, w.y);
+    if (touchHold.notATap(e)) return; // ended a press-and-hold (tooltip) or a pinch
+    const cell = pickAt(e.clientX, e.clientY, touch);
     if (cell >= 0) {
       act(cell, e.clientX, e.clientY);
-      if (economy.cells[cell]) hud.tip.show(plotTip(cell), e.clientX, e.clientY, canvas);
+      // Desktop keeps the hover tip current after a click; touch shows tips only while holding.
+      if (economy.cells[cell] && !touch) hud.tip.show(plotTip(cell), e.clientX, e.clientY, canvas);
+      if (touch) flashPlot(cell);
     }
   });
+  // A tapped plot lights up briefly, the touch stand-in for the hover highlight.
+  let flashTimer = null;
+  function flashPlot(cell) {
+    safeZone.setHover(cell);
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => safeZone.hoverCell === cell && safeZone.setHover(-1), 220);
+  }
   canvas._tip = () => (safeZone.hoverCell >= 0 ? plotTip(safeZone.hoverCell) : '');
   canvas.addEventListener('pointermove', (e) => {
+    if (isTouch(e)) return; // no hover on touch: press and hold a plot instead
     hud.tipX = e.clientX;
     hud.tipY = e.clientY;
-    const w = screenToWorld(e.clientX, e.clientY);
-    const cell = safeZone.pick(w.x, w.y);
+    const cell = pickAt(e.clientX, e.clientY, false);
     safeZone.setHover(cell);
     canvas.style.cursor = cell >= 0 ? 'pointer' : '';
     if (cell >= 0) hud.tip.show(plotTip(cell), e.clientX, e.clientY, canvas);
     else hud.tip.hide(canvas);
   });
-  canvas.addEventListener('pointerleave', () => {
+  canvas.addEventListener('pointerleave', (e) => {
+    if (isTouch(e)) return;
     safeZone.setHover(-1);
     hud.tip.hide(canvas);
   });
+  let heldPlot = false;
+  // Press and hold a plot: highlight it and show its tip until the finger lifts.
+  touchHold.register(
+    (target, x, y) => {
+      if (target !== canvas) return false;
+      const cell = pickAt(x, y, true);
+      if (cell < 0) return false;
+      safeZone.setHover(cell);
+      heldPlot = true;
+      hud.tipX = x;
+      hud.tipY = y;
+      hud.tip.show(plotTip(cell), x, y, canvas, true);
+      return true;
+    },
+    () => {
+      if (heldPlot) safeZone.setHover(-1);
+      heldPlot = false;
+    }
+  );
 
   // ---- per frame -------------------------------------------------------------------------------
   let lastTick = sim.tick;

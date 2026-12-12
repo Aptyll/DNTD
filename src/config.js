@@ -7,8 +7,19 @@ export const CONFIG = {
   maxTicksPerFrame: 8, // safety cap so a slow frame cannot spiral
 
   // Unit capacity tiers: side length of the square unit texture (capacity = side * side).
-  unitTiers: { low: 512, mid: 724, high: 1024 }, // 262K, 524K, 1.05M
+  unitTiers: { mobile: 362, low: 512, mid: 724, high: 1024 }, // 131K, 262K, 524K, 1.05M
   defaultTier: 'low',
+
+  // Automatic quality (src/render/quality.js). Touch devices get the 'mobile' profile.
+  // First guesses: not measured on a real phone.
+  quality: {
+    mobile: { tier: 'mobile', maxPixelRatio: 1.5, minPixelRatio: 0.6, adaptive: true },
+    high: { tier: null, maxPixelRatio: 2, minPixelRatio: 1, adaptive: true }, // tier null = defaultTier
+    lowFps: 40, // a 2 s window below this lowers the resolution one step
+    highFps: 57, // three windows in a row above this raise it one step
+    stepDown: 0.8,
+    stepUp: 1.15,
+  },
   startingUnits: 16384, // live units at the start of a run (the economy will raise this later)
 
   maze: {

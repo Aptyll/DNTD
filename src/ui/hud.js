@@ -5,6 +5,7 @@
 import { CONFIG } from '../config.js';
 import { TRAITS } from '../economy/economy.js';
 import { ICONS } from './icons.js';
+import { isTouch, placeTip, touchHold } from './touch.js';
 
 const fmt = (n) => (n >= 100000 ? Math.round(n / 1000) + 'k' : Math.floor(n).toLocaleString('en-US'));
 
@@ -30,19 +31,21 @@ export class Tooltip {
     document.body.appendChild(this.el);
     this.owner = null;
   }
-  show(html, x, y, owner = null) {
+  show(html, x, y, owner = null, touch = this.touch) {
+    if (!html) return this.hide(owner);
     this.owner = owner;
+    this.touch = touch;
     if (this.el.innerHTML !== html) this.el.innerHTML = html;
     this.el.classList.add('show');
     const r = this.el.getBoundingClientRect();
-    const px = Math.min(window.innerWidth - r.width - 8, Math.max(8, x + 14));
-    const py = y - r.height - 14 < 8 ? y + 18 : y - r.height - 14;
-    this.el.style.left = px + 'px';
-    this.el.style.top = py + 'px';
+    const p = placeTip(r.width, r.height, x, y, touch);
+    this.el.style.left = p.x + 'px';
+    this.el.style.top = p.y + 'px';
   }
   hide(owner = null) {
     if (owner && this.owner !== owner) return;
     this.owner = null;
+    this.touch = false;
     this.el.classList.remove('show');
   }
 }
@@ -169,6 +172,21 @@ export class Hud {
     this.root.appendChild(bar);
 
     this.eco.on('spend', () => this.refresh(true));
+
+    // Touch: press and hold a button to see what desktop shows on hover (src/ui/touch.js).
+    touchHold.register(
+      (target, x, y) => {
+        if (!target || !target.closest || !target.closest('.dn-hud, .dn-picker')) return false;
+        let n = target;
+        while (n && !n._tip) n = n.parentElement;
+        if (!n || !n._tip) return false;
+        this.tipX = x;
+        this.tipY = y;
+        this.tip.show(n._tip(), x, y, n, true);
+        return true;
+      },
+      () => this.tip.hide()
+    );
   }
 
   button(icon, big = false, pips = false) {
@@ -180,6 +198,7 @@ export class Hud {
   hover(node, html) {
     node._tip = html;
     node.addEventListener('pointermove', (e) => {
+      if (isTouch(e)) return; // touch: press and hold instead
       this.tipX = e.clientX;
       this.tipY = e.clientY;
       this.tip.show(html(), e.clientX, e.clientY, node);
@@ -199,6 +218,28 @@ export class Hud {
     }[t.key];
     const next = lvl < c.maxLevel ? ` <span class="num">&rarr; ${per(lvl + 1)}</span>` : '';
     return `<b>${t.name}</b> ${lvl}/${c.maxLevel}<br>${t.line}<br>${per(lvl)}${next}`;
+  }
+
+  /**
+   * Screen space (CSS px) the HUD covers at each edge, for camera fitting. The action bar sits at
+   * the bottom, or down the right side on short landscape screens (hud.css). Measured even while
+   * the HUD is hidden (between runs) by showing it for one synchronous layout.
+   */
+  insets() {
+    const wasHidden = this.root.hidden;
+    if (wasHidden) this.root.hidden = false;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const bar = this.root.querySelector('.dn-bar').getBoundingClientRect();
+    const top = this.root.querySelector('.dn-top').getBoundingClientRect();
+    if (wasHidden) this.root.hidden = true;
+    const out = { top: 0, right: 0, bottom: 0, left: 0 };
+    if (top.height) out.top = top.bottom + 6;
+    if (bar.width && bar.height) {
+      if (bar.width >= bar.height) out.bottom = H - bar.top + 6;
+      else out.right = W - bar.left + 6;
+    }
+    return out;
   }
 
   /** Screen position of the energy counter (where income flies to). */
@@ -258,6 +299,6 @@ export class Hud {
     }
     // Keep an open tooltip current (costs and levels change under the cursor after a purchase).
     const owner = this.tip.owner;
-    if (owner && owner._tip && (force || dt > 0)) this.tip.show(owner._tip(), this.tipX, this.tipY, owner);
+    if (owner && owner._tip && (force || dt > 0)) this.tip.show(owner._tip(), this.tipX, this.tipY, owner, this.tip.touch);
   }
 }

@@ -1,3 +1,5 @@
 node_modules/
 .DS_Store
 tools/results/render-*.png
+tools/results/mobile-*.png
+tools/results/economy-*.png

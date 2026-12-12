@@ -1,5 +1,11 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d6cf; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1f2329; }
-#view { display: block; width: 100vw; height: 100vh; touch-action: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #d9d6cf; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1f2329; }
+#view { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+
+/* Phones and tablets: the page never scrolls, zooms, selects text or flashes on tap; every
+   gesture belongs to the game (pan and pinch on the maze, tap and hold on buttons). */
+html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { position: fixed; inset: 0; }
+button { touch-action: manipulation; }
 .panel { position: fixed; background: rgba(247, 245, 240, 0.92); border: 1px solid #c9c5bc; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.5; }
 #hud { top: 10px; left: 10px; white-space: pre; min-width: 260px; }
 #chart { top: 10px; right: 10px; }
