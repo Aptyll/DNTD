@@ -39,13 +39,13 @@ export class Economy {
 
   /**
    * Start a fresh run. `bonuses` comes from meta progression (all optional):
-   *   startingEnergy, generatorCostMult, unlockedGenerators ['basic', ...], startingUnitsMult,
+   *   startingEnergy (extra, added to the base), generatorCostMult, unlockedGenerators ['basic', ...], startingUnitsMult,
    *   plots (how many generators may stand at once), generatorIncomeMult
    */
   resetRun(bonuses = {}) {
     const c = this.cfg;
     this.bonuses = bonuses;
-    this.energy = bonuses.startingEnergy ?? c.startingEnergy;
+    this.energy = c.startingEnergy + (bonuses.startingEnergy || 0);
     this.costMult = bonuses.generatorCostMult ?? 1;
     this.incomeMult = bonuses.generatorIncomeMult ?? 1;
     this.unlocked = new Set(bonuses.unlockedGenerators || ['basic']);

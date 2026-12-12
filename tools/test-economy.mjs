@@ -81,8 +81,8 @@ test('plot limit blocks extra generators', () => {
 
 test('meta bonuses: starting energy, cost multiplier, unlocks, plots', () => {
   const e = new Economy();
-  e.resetRun({ startingEnergy: 1000, generatorCostMult: 0.5, unlockedGenerators: ['tier2'], plots: 6 });
-  assert.equal(e.energy, 1000);
+  e.resetRun({ startingEnergy: 100, generatorCostMult: 0.5, unlockedGenerators: ['tier2'], plots: 6 });
+  assert.equal(e.energy, c.startingEnergy + 100, 'meta starting energy is extra');
   assert.equal(e.buildCost('basic'), Math.round(c.generators.basic.buildCost * 0.5));
   assert.ok(e.unlocked.has('basic') && e.unlocked.has('tier2') && !e.unlocked.has('tier3'));
   assert.equal(e.cellAction(0, 'tier3').action, 'locked');
