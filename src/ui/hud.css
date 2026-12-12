@@ -1,0 +1,47 @@
+/* Economy HUD (src/ui/hud.js). Night palette; icons and numbers only, words appear on hover. */
+.dn-hud { --ink: #eef0f3; --dim: #8a9099; --floor: #1c1f24; --wall: #30353d; --bg: #101215; --danger: #ff6d60; --goal: #7ea6ff;
+  position: fixed; inset: 0; pointer-events: none; z-index: 5; color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+.dn-hud * { box-sizing: border-box; }
+
+.dn-hud[hidden] { display: none; }
+.dn-top { position: absolute; top: 18px; left: 20px; display: flex; align-items: center; gap: 26px; }
+.dn-stat { display: flex; align-items: center; gap: 7px; pointer-events: auto; cursor: default; font-size: 20px; font-weight: 600; letter-spacing: 0.01em; }
+.dn-stat svg { width: 20px; height: 20px; color: var(--ink); }
+
+.dn-rate { width: 4px; height: 18px; border-radius: 2px; background: var(--wall); position: relative; overflow: hidden; }
+.dn-rate i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); border-radius: 2px; transition: height 0.5s; }
+.dn-energy b { min-width: 3.2ch; display: inline-block; transition: transform 0.12s; }
+.dn-energy.bump b { transform: scale(1.12); }
+
+.dn-bar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 12px; }
+.dn-sep { width: 1px; height: 30px; background: var(--wall); margin: 0 4px 18px; }
+.dn-btn { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; font: inherit; transition: opacity 0.2s, transform 0.12s; }
+.dn-btn .disc { width: 48px; height: 48px; border-radius: 50%; background: var(--floor); border: 1.5px solid var(--wall); display: grid; place-items: center; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45); transition: border-color 0.2s, background 0.2s; }
+.dn-btn .disc svg { width: 22px; height: 22px; }
+.dn-btn.big .disc { width: 58px; height: 58px; }
+.dn-btn.big .disc svg { width: 26px; height: 26px; }
+.dn-btn .cost { font-size: 12px; font-weight: 600; color: var(--dim); height: 14px; display: flex; align-items: center; gap: 2px; }
+.dn-btn .cost svg { width: 10px; height: 10px; }
+.dn-btn:hover .disc { border-color: var(--ink); }
+.dn-btn:active { transform: translateY(1px); }
+.dn-btn.poor { opacity: 0.35; cursor: default; }
+.dn-btn.poor:hover .disc { border-color: var(--wall); }
+.dn-btn.ready .disc { border-color: rgba(238, 240, 243, 0.55); }
+.dn-btn.maxed .cost { visibility: hidden; }
+.dn-btn.maxed { cursor: default; }
+.dn-btn.hint .disc { animation: dn-hint 1.6s ease-in-out infinite; }
+@keyframes dn-hint { 50% { box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(238, 240, 243, 0.12); } }
+.dn-pips { display: flex; gap: 3px; height: 4px; }
+.dn-pips i { width: 4px; height: 4px; border-radius: 50%; background: var(--wall); }
+.dn-pips i.on { background: var(--ink); }
+
+.dn-tip { position: fixed; pointer-events: none; z-index: 40; background: #eef0f3; color: #4a505a; border-radius: 9px; padding: 7px 10px; font: 13px/1.35 Inter, system-ui, sans-serif; max-width: 260px; opacity: 0; transition: opacity 0.12s; white-space: nowrap; }
+.dn-tip.show { opacity: 1; }
+.dn-tip b { color: #101215; font-weight: 600; }
+.dn-tip .num { color: #101215; font-weight: 600; }
+
+.dn-picker { position: fixed; z-index: 6; display: flex; gap: 8px; transform: translate(-50%, -100%); pointer-events: auto; }
+.dn-picker .dn-btn .disc { width: 40px; height: 40px; }
+
+.dn-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 4; }

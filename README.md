@@ -38,11 +38,22 @@ replays and fixed seed for speedruns, hold-to-reset progress. Everything persist
 `?run=0` (or `advance=0`) turns the run loop off for sim testing. Interfaces for the economy and renderer
 are documented at the top of `src/run/run.js` and `src/meta/meta.js`.
 
+## Safe zone and economy
+
+The safe zone sits left of the maze beside the spawn gate: click an empty plot to build a generator,
+click a generator to upgrade it (hover shows the next layer and its cost). The bottom bar sends more
+units and buys the five traits (Speed, Armor, Jaws, Stamina, Voice). Energy comes from generators
+(paid in visible pulses), walls the swarm digs out, turret bounties and maze clears. Everything resets
+each run; the last run's generator layout is remembered as a faint blueprint (via `meta.saveLayout`).
+Tuning lives in `CONFIG.economy`. Income measured in a headless run: [docs/ECONOMY.md](docs/ECONOMY.md).
+
 ## Tests
 
 ```sh
 node tools/test-maze.mjs                                   # maze generator checks (Node only)
 node tools/test-meta.mjs                                   # meta progression and run loop checks (Node only)
+node tools/test-economy.mjs                                # economy model checks (Node only)
+node tools/economy-check.mjs --seconds 150                 # economy smoke test + income breakdown (Playwright)
 node tools/learning-test.mjs --seconds 240 --seeds 1,2,3   # does evolution learn? (needs Playwright + Chromium)
 node tools/test-render.mjs                                 # Night view: winner replay path, tile flip, screenshots (Playwright)
 ```
@@ -60,5 +71,7 @@ src/sim/                 simulation (maze.js, genome.js, evolution.js are pure J
 src/render/              views.js (entry), nightView.js (game look), pathRecorder.js (winner paths), debugView.js, camera
 src/run/                 run loop (run.js, pure JS), lab / summary / in-run screens (ui.js, run.css), install.js glue
 src/meta/                persistence (store.js), research upgrades and their tuning (upgrades.js), meta.js, seed.js
-tools/                   static server, maze tests, learning test
+src/economy/             economy model (economy.js, pure JS), safe zone scene, GPU income harvest, traits, index.js glue
+src/ui/                  economy HUD (energy, action bar, tooltips, income effects)
+tools/                   static server, maze / meta / economy tests, learning test, economy check
 ```

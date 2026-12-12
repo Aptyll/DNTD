@@ -125,9 +125,15 @@ export class PathRecorder {
     this.renderer = renderer;
     this.unitSide = sim.unitSide;
     this.period = CONFIG.replay.samplePeriod;
-    // Enough slots for the longest possible life, plus one page of slack for readback latency.
-    const lifeTicks = CONFIG.units.maxEnergy / CONFIG.units.moveCost;
-    this.pages = Math.ceil(lifeTicks / this.period / SAMPLES_PER_PAGE) + 1;
+    // Enough slots for the longest possible life (Stamina trait maxed), plus one page of slack
+    // for readback latency, unless that would exceed the memory budget at this tier's full
+    // capacity. Then the ring is shorter and a very long life replays only its last part.
+    const traits = (CONFIG.economy && CONFIG.economy.traits) || {};
+    const stamina = 1 + (traits.staminaPerLevel || 0) * (traits.maxLevel || 0);
+    const lifeTicks = (CONFIG.units.maxEnergy * stamina) / CONFIG.units.moveCost;
+    const wanted = Math.ceil(lifeTicks / this.period / SAMPLES_PER_PAGE) + 1;
+    const budget = Math.floor((CONFIG.replay.historyBudgetMB * 1048576) / (sim.capacity * 16)) - 3;
+    this.pages = Math.max(4, Math.min(wanted, budget));
     this.slots = this.pages * SAMPLES_PER_PAGE;
     this.samples = 0; // samples taken so far (global, all units share slot indexing)
     this.rows = 0;

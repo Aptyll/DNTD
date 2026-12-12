@@ -38,10 +38,11 @@ discrete or recent integrated GPU, but it is the first thing to check if a big f
 
 No unit keeps a path in the sim, so `src/render/pathRecorder.js` records one for every active unit on the GPU:
 
-- Every `CONFIG.replay.samplePeriod` ticks (8, about 0.27 s; a unit moves at most about 3 cells in that time) each
-  unit's cell step since its previous sample is packed into one byte (dx, dy each -8..7) and written into a ring of
-  96 samples (longer than the longest possible life, 600 ticks). Three bytes fit exactly in one float32 channel, so
-  12 samples per RGBA32F texel; 8 such "pages" per unit.
+- Every `CONFIG.replay.samplePeriod` ticks (8, about 0.27 s) each unit's cell step since its previous sample is
+  packed into one byte (dx, dy each -8..7; at the maximum Speed trait a unit moves at most 4.9 cells in 8 ticks)
+  and written into a ring buffer. Three bytes fit exactly in one float32 channel, so 12 samples per RGBA32F
+  texel ("page"). The ring is sized for the longest possible life (Stamina trait maxed: 1350 ticks, 16 pages,
+  192 samples) unless that exceeds `CONFIG.replay.historyBudgetMB` (128) at the tier's full capacity.
 - A "last" texture holds each unit's last sampled cell, samples in this life, and energy (energy jumping up means a
   respawn, so the count restarts).
 - Every tick a tiny scatter finds a unit that died at the exit this tick and copies its death position and "last"
@@ -52,8 +53,11 @@ No unit keeps a path in the sim, so `src/render/pathRecorder.js` records one for
 The replay is the real path at 0.27 s resolution, smoothed with a Catmull-Rom curve between samples. It can cut a
 corner between two samples; it never invents a route.
 
-Memory: about 176 bytes per active unit (rows are allocated for active units only and grow when the unit count
-does). 16K units: 3 MB. 262K: 46 MB. 1M: 185 MB, which is a lot; raise `samplePeriod` to 12 to cut it by a third.
+Memory: (pages + 3) x 16 bytes per active unit; rows are allocated for active units only and grow with the unit
+count. Low tier (default): 16 pages, 304 B per unit, so 16K units use 5 MB and the full 262K use 80 MB. Mid tier
+fits 13 pages (a maxed-Stamina life of more than about 41 s replays only its last 41 s). High tier (1M units)
+fits 5 pages, so lives longer than 16 s replay only their last 16 s; raising the budget or `samplePeriod` trades
+memory against that.
 
 `tools/test-render.mjs` checks the recovered path ends in the exit, has no jumps, and (when the whole life fit in the
 ring) starts at the spawn gate, which only works if every step decoded correctly. A one-off comparison against the
