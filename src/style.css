@@ -1,0 +1,8 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d6cf; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1f2329; }
+#view { display: block; width: 100vw; height: 100vh; touch-action: none; }
+.panel { position: fixed; background: rgba(247, 245, 240, 0.92); border: 1px solid #c9c5bc; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.5; }
+#hud { top: 10px; left: 10px; white-space: pre; min-width: 260px; }
+#chart { top: 10px; right: 10px; }
+#chart .label { font-size: 10px; color: #6b6f76; margin-bottom: 4px; }
+#help { bottom: 10px; left: 10px; color: #6b6f76; font-size: 11px; }
+#error { top: 40%; left: 50%; transform: translateX(-50%); max-width: 520px; color: #8a2b20; white-space: pre-wrap; }

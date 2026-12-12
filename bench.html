@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Digital Neuron: GPU benchmark</title>
+  <link rel="stylesheet" href="src/style.css" />
+  <style>
+    body { overflow: auto; padding: 24px; }
+    #view { width: 640px; height: 400px; border: 1px solid #c9c5bc; border-radius: 6px; }
+    table { border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+    td, th { border-bottom: 1px solid #c9c5bc; padding: 4px 12px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .good { color: #2c6e3f; } .bad { color: #8a2b20; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <h3>Digital Neuron: GPU simulation benchmark</h3>
+  <p id="status">Running... keep this tab in front. It takes about a minute.</p>
+  <canvas id="view"></canvas>
+  <div id="out"></div>
+  <script type="module" src="src/bench.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Digital Neuron</title>
+  <link rel="stylesheet" href="src/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="hud" class="panel"></div>
+  <div id="chart" class="panel">
+    <div class="label">mean progress at death, per breeding round</div>
+    <canvas id="chart-canvas" width="280" height="90"></canvas>
+  </div>
+  <div id="help" class="panel">
+    drag / WASD pan · wheel zoom · F fit · Tab field view · L lineage colours<br />
+    Space pause · 1-4 speed · [ ] units ÷2 ×2 · N next maze
+  </div>
+  <div id="error" class="panel" hidden></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

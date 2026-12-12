@@ -1,0 +1,398 @@
+// The GPU simulation core. Owns all simulation textures and runs one fixed tick per step().
+// Rendering is not done here: views read the textures exposed by `textures` (see docs/ARCHITECTURE.md).
+
+import * as THREE from 'three';
+import { CONFIG } from '../config.js';
+import { PingPong, createTarget, dataTexture, FullscreenPass, ScatterPass, clearTarget } from './gpu.js';
+import { COPY_FRAG, WORLD_FRAG, TURRET_FRAG, FIELDS_FRAG, UNITS_FRAG, DEPOSIT_VERT, FITNESS_VERT, SCATTER_FRAG } from './shaders.js';
+import { GENOME_TEXELS } from './evolution.js';
+
+export class Simulation {
+  /**
+   * @param {THREE.WebGLRenderer} renderer
+   * @param {object} opts
+   * @param {number} opts.unitSide side of the square unit texture (capacity = side^2)
+   * @param {import('./evolution.js').Evolution} opts.evolution
+   * @param {object} opts.caps result of checkCapabilities()
+   */
+  constructor(renderer, { unitSide, evolution, caps, seed = 1 }) {
+    this.renderer = renderer;
+    this.evolution = evolution;
+    this.caps = caps;
+    this.seed = seed;
+    this.unitSide = unitSide;
+    this.capacity = unitSide * unitSide;
+    this.activeUnits = Math.min(CONFIG.startingUnits, this.capacity);
+    this.tick = 0;
+    this.mazeEpoch = 0;
+    this.maze = null;
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.listeners = { win: [], breed: [] };
+    this.busy = { breed: false, win: false };
+    this.lastBreedTick = 0;
+    this.won = false;
+    const L = evolution.L;
+    const T = CONFIG.turrets.maxTurrets;
+
+    // Unit state: two MRT ping-pong targets (A and B outputs).
+    this.units = new PingPong(unitSide, unitSide, { count: 2 });
+
+    // Lineage data from the CPU.
+    this.genomeTex = dataTexture(evolution.genomeData, GENOME_TEXELS, L);
+    this.cdfTex = dataTexture(evolution.cdfData, L, 1);
+
+    // Fitness gathered per breeding round. Sums need float blending for precision; without
+    // EXT_float_blend we fall back to half floats (less precise at high unit counts).
+    const fitType = caps.floatBlend ? THREE.FloatType : THREE.HalfFloatType;
+    this.fitnessSum = createTarget(L, 1, { type: fitType });
+    this.fitnessMax = createTarget(L, 1, { type: fitType });
+    if (!caps.floatBlend) {
+      this.fitnessReadSum = createTarget(L, 1);
+      this.fitnessReadMax = createTarget(L, 1);
+    }
+    this.sumBuf = new Float32Array(L * 4);
+    this.maxBuf = new Float32Array(L * 4);
+    this.winBuf = new Float32Array(L * 4);
+
+    this.turretState = new PingPong(T, 1);
+
+    // Passes.
+    this.copyPass = new FullscreenPass(COPY_FRAG, { uSrc: { value: null } });
+    const s = CONFIG.turrets.sentinel;
+    const p = CONFIG.turrets.pulse;
+    const sentinel = new THREE.Vector4(s.range, s.period, s.blastRadius, s.damage);
+    const pulse = new THREE.Vector4(p.range, p.period, p.speed, p.width);
+    const dt = 1 / CONFIG.ticksPerSecond;
+    const size = new THREE.Vector2(1, 1);
+    this.sizeUniform = size;
+
+    this.worldPass = new FullscreenPass(WORLD_FRAG, {
+      uWorld: { value: null },
+      uDeposit: { value: null },
+      uHardFactor: { value: CONFIG.units.hardDigFactor },
+    });
+    this.turretPass = new FullscreenPass(TURRET_FRAG, {
+      uTurretState: { value: null },
+      uTurretDefs: { value: null },
+      uWorld: { value: null },
+      uDeposit: { value: null },
+      uTurretCount: { value: 0 },
+      uSize: { value: size },
+      uDt: { value: dt },
+      uSentinel: { value: sentinel },
+      uPulse: { value: pulse },
+    });
+    const f = CONFIG.fields;
+    this.fieldsInfo = { scentRange: f.exitScentRange, scentK: -1 / Math.log(f.exitScentDecay) };
+    this.fieldsPass = new FullscreenPass(FIELDS_FRAG, {
+      uFields: { value: null },
+      uWorld: { value: null },
+      uDeposit: { value: null },
+      uInfo: { value: null },
+      uTurretState: { value: null },
+      uTurretDefs: { value: null },
+      uSize: { value: size },
+      uTurretCount: { value: 0 },
+      uDt: { value: dt },
+      uScentDecay: { value: f.exitScentDecay },
+      uEvaporation: { value: f.pheromoneEvaporation },
+      uDiffusion: { value: f.pheromoneDiffusion },
+      uThreatDecay: { value: f.threatDecay },
+      uSentinel: { value: sentinel },
+      uPulse: { value: pulse },
+      uPulseDamage: { value: p.damage },
+    });
+    const u = CONFIG.units;
+    this.unitsPass = new FullscreenPass(UNITS_FRAG, {
+      uUnitsA: { value: null },
+      uUnitsB: { value: null },
+      uWorld: { value: null },
+      uFields: { value: null },
+      uInfo: { value: null },
+      uGenome: { value: this.genomeTex },
+      uCdf: { value: this.cdfTex },
+      uSize: { value: size },
+      uUnitSide: { value: unitSide },
+      uActive: { value: this.activeUnits },
+      uLineages: { value: L },
+      uTick: { value: 0 },
+      uSeed: { value: seed >>> 0 },
+      uSpawn: { value: new THREE.Vector4() },
+      uSpeed: { value: u.speed },
+      uLook: { value: u.lookDistance },
+      uMaxEnergy: { value: u.maxEnergy },
+      uMoveCost: { value: u.moveCost },
+      uDigCost: { value: u.digCost },
+      uMaxHp: { value: u.maxHp },
+      uScentK: { value: -1 / Math.log(f.exitScentDecay) },
+      uScentRange: { value: f.exitScentRange },
+    });
+    this.depositPass = new ScatterPass(DEPOSIT_VERT, SCATTER_FRAG, {
+      uUnitsA: { value: null },
+      uUnitsB: { value: null },
+      uGenome: { value: this.genomeTex },
+      uSize: { value: size },
+      uUnitSide: { value: unitSide },
+      uMode: { value: 0 },
+      uLook: { value: u.lookDistance },
+      uLay: { value: u.layAmount },
+      uDig: { value: u.digStrength },
+    }, this.capacity, 'add');
+    this.fitnessSumPass = new ScatterPass(FITNESS_VERT, SCATTER_FRAG, {
+      uUnitsB: { value: null },
+      uUnitSide: { value: unitSide },
+      uLineages: { value: L },
+    }, this.capacity, 'add');
+    this.fitnessMaxPass = new ScatterPass(FITNESS_VERT, SCATTER_FRAG, this.fitnessSumPass.uniforms, this.capacity, 'max');
+    this.setActiveUnits(this.activeUnits);
+  }
+
+  on(event, fn) {
+    this.listeners[event].push(fn);
+  }
+  emit(event, data) {
+    for (const fn of this.listeners[event]) fn(data);
+  }
+
+  /** Textures a view may read. Their contents change every tick; the objects change on swaps. */
+  get textures() {
+    return {
+      world: this.world.read.texture,
+      fields: this.fields.read.texture,
+      info: this.infoTex,
+      deposit: this.deposit.texture,
+      unitsA: this.units.read.textures[0],
+      unitsB: this.units.read.textures[1],
+      turretDefs: this.turretDefsTex,
+      turretState: this.turretState.read.texture,
+      genome: this.genomeTex,
+    };
+  }
+
+  setActiveUnits(n) {
+    this.activeUnits = Math.max(0, Math.min(this.capacity, Math.floor(n)));
+    this.unitsPass.uniforms.uActive.value = this.activeUnits;
+    for (const pass of [this.depositPass, this.fitnessSumPass, this.fitnessMaxPass]) {
+      pass.geometry.setDrawRange(0, this.activeUnits);
+    }
+  }
+
+  /** Upload a maze from generateMaze(). Resets units; keeps the evolved population. */
+  loadMaze(maze) {
+    const { width: W, height: H } = maze;
+    const N = W * H;
+    this.maze = maze;
+    this.mazeEpoch++;
+    this.won = false;
+    if (this.world) {
+      this.world.dispose();
+      this.fields.dispose();
+      this.deposit.dispose();
+      this.infoTex.dispose();
+      this.turretDefsTex.dispose();
+    }
+    this.world = new PingPong(W, H);
+    this.fields = new PingPong(W, H);
+    this.deposit = createTarget(W, H, { type: THREE.HalfFloatType });
+    this.sizeUniform.set(W, H);
+
+    const worldData = new Float32Array(N * 4);
+    const fieldData = new Float32Array(N * 4);
+    const infoData = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) {
+      worldData[i * 4] = maze.cells[i];
+      worldData[i * 4 + 1] = maze.hp[i];
+      fieldData[i * 4 + 2] = maze.scent[i];
+      infoData[i * 4] = maze.progress[i];
+      infoData[i * 4 + 1] = maze.zone[i];
+    }
+    const worldInit = dataTexture(worldData, W, H);
+    const fieldInit = dataTexture(fieldData, W, H);
+    this.infoTex = dataTexture(infoData, W, H);
+
+    const T = CONFIG.turrets.maxTurrets;
+    const defs = new Float32Array(T * 4);
+    const state = new Float32Array(T * 4);
+    maze.turrets.forEach((t, i) => {
+      defs.set([t.x, t.y, t.type, t.range], i * 4);
+      const period = t.type === 0 ? CONFIG.turrets.sentinel.period : CONFIG.turrets.pulse.period;
+      state.set([1, ((i * 0.618) % 1) * period, t.x + 0.5, t.y + 0.5], i * 4);
+    });
+    this.turretDefsTex = dataTexture(defs, T, 1);
+    const stateInit = dataTexture(state, T, 1);
+    this.turretCount = maze.turrets.length;
+    this.turretPass.uniforms.uTurretCount.value = this.turretCount;
+    this.fieldsPass.uniforms.uTurretCount.value = this.turretCount;
+
+    const r = this.renderer;
+    const prevTarget = r.getRenderTarget();
+    const prevAutoClear = r.autoClear;
+    r.autoClear = false;
+    this.copy(worldInit, this.world.read);
+    this.copy(worldInit, this.world.write);
+    this.copy(fieldInit, this.fields.read);
+    this.copy(fieldInit, this.fields.write);
+    this.copy(stateInit, this.turretState.read);
+    this.copy(stateInit, this.turretState.write);
+    clearTarget(r, this.deposit);
+    for (const t of [this.units.read, this.units.write, this.fitnessSum, this.fitnessMax]) clearTarget(r, t);
+    r.autoClear = prevAutoClear;
+    r.setRenderTarget(prevTarget);
+    worldInit.dispose();
+    fieldInit.dispose();
+    stateInit.dispose();
+
+    const sp = maze.spawn;
+    this.unitsPass.uniforms.uSpawn.value.set(sp.x0, sp.y0, sp.x1, sp.y1);
+    this.lastBreedTick = this.tick;
+  }
+
+  copy(srcTexture, target) {
+    this.copyPass.uniforms.uSrc.value = srcTexture;
+    this.copyPass.render(this.renderer, this.camera, target);
+  }
+
+  /** Advance the simulation by one fixed tick. */
+  step() {
+    if (!this.maze) return;
+    const r = this.renderer;
+    const prevTarget = r.getRenderTarget();
+    const prevAutoClear = r.autoClear;
+    r.autoClear = false;
+
+    // 1. Turrets choose targets (reads last tick's unit density).
+    let pu = this.turretPass.uniforms;
+    pu.uTurretState.value = this.turretState.read.texture;
+    pu.uTurretDefs.value = this.turretDefsTex;
+    pu.uWorld.value = this.world.read.texture;
+    pu.uDeposit.value = this.deposit.texture;
+    this.turretPass.render(r, this.camera, this.turretState.write);
+    this.turretState.swap();
+
+    // 2. World: apply last tick's digging.
+    pu = this.worldPass.uniforms;
+    pu.uWorld.value = this.world.read.texture;
+    pu.uDeposit.value = this.deposit.texture;
+    this.worldPass.render(r, this.camera, this.world.write);
+    this.world.swap();
+
+    // 3. Fields: pheromone, exit scent, threat, turret damage.
+    pu = this.fieldsPass.uniforms;
+    pu.uFields.value = this.fields.read.texture;
+    pu.uWorld.value = this.world.read.texture;
+    pu.uDeposit.value = this.deposit.texture;
+    pu.uInfo.value = this.infoTex;
+    pu.uTurretState.value = this.turretState.read.texture;
+    pu.uTurretDefs.value = this.turretDefsTex;
+    this.fieldsPass.render(r, this.camera, this.fields.write);
+    this.fields.swap();
+
+    // 4. Units: sense, decide, move or dig, die, respawn.
+    pu = this.unitsPass.uniforms;
+    pu.uUnitsA.value = this.units.read.textures[0];
+    pu.uUnitsB.value = this.units.read.textures[1];
+    pu.uWorld.value = this.world.read.texture;
+    pu.uFields.value = this.fields.read.texture;
+    pu.uInfo.value = this.infoTex;
+    pu.uTick.value = this.tick >>> 0;
+    this.unitsPass.render(r, this.camera, this.units.write);
+    this.units.swap();
+
+    // 5. Deposits for next tick: pheromone + unit count at own cell, dig damage at the target.
+    clearTarget(r, this.deposit);
+    pu = this.depositPass.uniforms;
+    pu.uUnitsA.value = this.units.read.textures[0];
+    pu.uUnitsB.value = this.units.read.textures[1];
+    pu.uMode.value = 0;
+    this.depositPass.render(r, this.camera, this.deposit);
+    pu.uMode.value = 1;
+    this.depositPass.render(r, this.camera, this.deposit);
+
+    // 6. Fitness: units that died this tick report to their lineage.
+    this.fitnessSumPass.uniforms.uUnitsB.value = this.units.read.textures[1];
+    this.fitnessSumPass.render(r, this.camera, this.fitnessSum);
+    this.fitnessMaxPass.render(r, this.camera, this.fitnessMax);
+
+    this.tick++;
+
+    // 7. Periodic CPU work: win check and breeding (both asynchronous readbacks).
+    const tps = CONFIG.ticksPerSecond;
+    if (this.tick - this.lastBreedTick >= CONFIG.evolution.breedInterval * tps) {
+      this.lastBreedTick = this.tick;
+      this.startBreeding();
+    } else if (this.tick % CONFIG.winCheckInterval === 0) {
+      this.startWinCheck();
+    }
+
+    r.autoClear = prevAutoClear;
+    r.setRenderTarget(prevTarget);
+  }
+
+  readable(target, scratch) {
+    if (!scratch) return target;
+    this.copy(target.texture, scratch);
+    return scratch;
+  }
+
+  startWinCheck() {
+    if (this.busy.win || this.won) return;
+    this.busy.win = true;
+    const epoch = this.mazeEpoch;
+    const L = this.evolution.L;
+    const src = this.readable(this.fitnessMax, this.fitnessReadMax);
+    this.renderer
+      .readRenderTargetPixelsAsync(src, 0, 0, L, 1, this.winBuf)
+      .then((buf) => {
+        if (epoch === this.mazeEpoch) this.checkWin(buf);
+      })
+      .finally(() => (this.busy.win = false));
+  }
+
+  checkWin(maxes) {
+    if (this.won) return;
+    for (let i = 0; i < this.evolution.L; i++) {
+      if (maxes[i * 4] >= 0.999) {
+        this.won = true;
+        this.emit('win', { lineage: i, tick: this.tick, maze: this.maze.n });
+        return;
+      }
+    }
+  }
+
+  startBreeding() {
+    if (this.busy.breed) return;
+    this.busy.breed = true;
+    const epoch = this.mazeEpoch;
+    const L = this.evolution.L;
+    const sumBuf = new Float32Array(L * 4);
+    const maxBuf = new Float32Array(L * 4);
+    const sumSrc = this.readable(this.fitnessSum, this.fitnessReadSum);
+    const maxSrc = this.readable(this.fitnessMax, this.fitnessReadMax);
+    const reads = Promise.all([
+      this.renderer.readRenderTargetPixelsAsync(sumSrc, 0, 0, L, 1, sumBuf),
+      this.renderer.readRenderTargetPixelsAsync(maxSrc, 0, 0, L, 1, maxBuf),
+    ]);
+    // Reads are queued before the clears, so they see this round's totals.
+    clearTarget(this.renderer, this.fitnessSum);
+    clearTarget(this.renderer, this.fitnessMax);
+    reads
+      .then(([sums, maxes]) => {
+        if (epoch !== this.mazeEpoch) return;
+        this.checkWin(maxes);
+        const stats = this.evolution.breed(sums, maxes);
+        this.genomeTex.needsUpdate = true;
+        this.cdfTex.needsUpdate = true;
+        stats.tick = this.tick;
+        stats.maze = this.maze.n;
+        this.emit('breed', stats);
+      })
+      .finally(() => (this.busy.breed = false));
+  }
+
+  dispose() {
+    for (const x of [this.units, this.world, this.fields, this.turretState]) x && x.dispose();
+    for (const x of [this.deposit, this.fitnessSum, this.fitnessMax, this.fitnessReadSum, this.fitnessReadMax]) x && x.dispose();
+    for (const x of [this.copyPass, this.worldPass, this.turretPass, this.fieldsPass, this.unitsPass, this.depositPass, this.fitnessSumPass, this.fitnessMaxPass]) x.dispose();
+    for (const x of [this.genomeTex, this.cdfTex, this.infoTex, this.turretDefsTex]) x && x.dispose();
+  }
+}

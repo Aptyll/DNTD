@@ -1,0 +1,198 @@
+// Entry point: wires the simulation, evolution, a view and a debug HUD together.
+// URL parameters (all optional), handy for testing:
+//   seed=1           run seed
+//   maze=1           starting maze number
+//   tier=low|mid|high  unit capacity tier (262K / 524K / 1M)
+//   units=16384      live units
+//   evolve=1         0 disables breeding (control group)
+//   genome=instincts|random  how the first population is seeded
+//   fast=0           if > 0, run this many ticks per frame regardless of real time (headless tests)
+//   advance=1        0 stays on the same maze after a clear (for learning measurements)
+//   scent=48         exit scent range in cells
+
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { checkCapabilities } from './sim/gpu.js';
+import { generateMaze } from './sim/maze.js';
+import { Evolution } from './sim/evolution.js';
+import { Simulation } from './sim/simulation.js';
+import { GENES } from './sim/genome.js';
+import { DebugView, VIEW_MODES } from './render/debugView.js';
+import { CameraControls } from './render/cameraControls.js';
+
+const params = new URLSearchParams(location.search);
+const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
+const opts = {
+  seed: num('seed', 1),
+  maze: num('maze', 1),
+  tier: params.get('tier') || CONFIG.defaultTier,
+  units: num('units', CONFIG.startingUnits),
+  evolve: num('evolve', 1) !== 0,
+  genome: params.get('genome') || 'instincts',
+  fast: num('fast', 0),
+  advance: num('advance', 1) !== 0,
+};
+if (params.has('scent')) CONFIG.fields.exitScentRange = num('scent', CONFIG.fields.exitScentRange);
+
+const canvas = document.getElementById('view');
+const hud = document.getElementById('hud');
+const errorBox = document.getElementById('error');
+
+function fail(msg) {
+  errorBox.hidden = false;
+  errorBox.textContent = msg;
+  window.DNTD = { error: msg };
+  throw new Error(msg);
+}
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+const caps = checkCapabilities(renderer);
+if (!caps.ok) fail('This browser or GPU cannot run the simulation:\n' + caps.problems.join('\n'));
+
+const unitSide = CONFIG.unitTiers[opts.tier] || CONFIG.unitTiers.low;
+const evolution = new Evolution({ seed: opts.seed, seedMode: opts.genome, enabled: opts.evolve });
+const sim = new Simulation(renderer, { unitSide, evolution, caps, seed: opts.seed });
+sim.setActiveUnits(opts.units);
+const view = new DebugView(renderer);
+const controls = new CameraControls(canvas);
+
+const state = {
+  paused: false,
+  speed: 1,
+  mazeNumber: opts.maze,
+  mazeStartTick: 0,
+  wins: [],
+  rounds: [],
+  frameMs: 16,
+  stepMs: 0,
+  genMs: 0,
+};
+
+function loadMaze(n) {
+  const t0 = performance.now();
+  const maze = generateMaze(n, opts.seed);
+  state.genMs = performance.now() - t0;
+  sim.loadMaze(maze);
+  view.setMaze(sim);
+  controls.fit(maze.width, maze.height);
+  state.mazeNumber = n;
+  state.mazeStartTick = sim.tick;
+}
+
+sim.on('win', (e) => {
+  const ticks = sim.tick - state.mazeStartTick;
+  state.wins.push({ maze: e.maze, ticks, seconds: ticks / CONFIG.ticksPerSecond, lineage: e.lineage, round: evolution.round });
+  // With advance=0 the maze stays and later clears are counted per round (stats.exits).
+  if (opts.advance) loadMaze(state.mazeNumber + 1);
+});
+sim.on('breed', (s) => {
+  state.rounds.push({ round: s.round, tick: s.tick, maze: s.maze, mean: s.meanDeathProgress, max: s.roundMax, exits: s.exits, best: s.bestFitness, deaths: s.deaths });
+  drawChart();
+});
+
+loadMaze(opts.maze);
+
+// Keyboard
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    view.cycleMode(e.shiftKey ? -1 : 1);
+  } else if (e.key === ' ') state.paused = !state.paused;
+  else if (e.key === 'l' || e.key === 'L') view.colorByLineage = !view.colorByLineage;
+  else if (e.key === 'f' || e.key === 'F') controls.fit(sim.maze.width, sim.maze.height);
+  else if (e.key === 'n' || e.key === 'N') loadMaze(state.mazeNumber + 1);
+  else if (e.key === ']') sim.setActiveUnits(sim.activeUnits * 2);
+  else if (e.key === '[') sim.setActiveUnits(Math.max(256, sim.activeUnits / 2));
+  else if (e.key >= '1' && e.key <= '4') state.speed = [1, 2, 4, 8][Number(e.key) - 1];
+});
+window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight, false));
+
+// Debug learning chart
+const chartCanvas = document.getElementById('chart-canvas');
+const chartCtx = chartCanvas.getContext('2d');
+function drawChart() {
+  const w = chartCanvas.width;
+  const h = chartCanvas.height;
+  chartCtx.clearRect(0, 0, w, h);
+  const rounds = state.rounds.slice(-140);
+  if (rounds.length < 2) return;
+  const plot = (key, color) => {
+    chartCtx.strokeStyle = color;
+    chartCtx.beginPath();
+    rounds.forEach((r, i) => {
+      const x = (i / (rounds.length - 1)) * (w - 2) + 1;
+      const y = h - 2 - r[key] * (h - 4);
+      i ? chartCtx.lineTo(x, y) : chartCtx.moveTo(x, y);
+    });
+    chartCtx.stroke();
+  };
+  chartCtx.lineWidth = 1;
+  plot('max', '#b9b4aa');
+  chartCtx.lineWidth = 1.5;
+  plot('mean', '#1d5c9e');
+  // Maze boundaries
+  chartCtx.fillStyle = '#d0a030';
+  rounds.forEach((r, i) => {
+    if (i > 0 && r.maze !== rounds[i - 1].maze) chartCtx.fillRect((i / (rounds.length - 1)) * (w - 2), 0, 1, h);
+  });
+}
+
+// Main loop: fixed-rate ticks with an accumulator.
+let last = performance.now();
+let acc = 0;
+let fpsAvg = 60;
+function frame(now) {
+  const dt = Math.min(0.25, (now - last) / 1000);
+  last = now;
+  fpsAvg = fpsAvg * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
+
+  let ticks = 0;
+  if (!state.paused) {
+    if (opts.fast > 0) ticks = opts.fast;
+    else {
+      acc += dt * CONFIG.ticksPerSecond * state.speed;
+      ticks = Math.min(Math.floor(acc), CONFIG.maxTicksPerFrame * state.speed);
+      acc -= Math.floor(acc);
+    }
+  }
+  const t0 = performance.now();
+  for (let i = 0; i < ticks; i++) sim.step();
+  state.stepMs = ticks ? (performance.now() - t0) / ticks : state.stepMs; // CPU-side submit time only
+
+  controls.update(dt);
+  view.render(sim, controls.camera, controls.pixelsPerCell);
+  if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) updateHud();
+  requestAnimationFrame(frame);
+}
+
+function updateHud() {
+  const m = sim.maze;
+  const r = state.rounds[state.rounds.length - 1];
+  const mazeSec = (sim.tick - state.mazeStartTick) / CONFIG.ticksPerSecond;
+  const mean = evolution.meanGenome();
+  const lines = [
+    `DIGITAL NEURON  sim core`,
+    `maze ${String(state.mazeNumber).padStart(2, '0')}  ${m.width}x${m.height}  turrets ${m.turrets.length}`,
+    `time on maze ${mazeSec.toFixed(1)} s   clears ${state.wins.length}`,
+    `units ${sim.activeUnits.toLocaleString()} / ${sim.capacity.toLocaleString()}`,
+    `fps ${fpsAvg.toFixed(0)}  speed ${state.speed}x${state.paused ? '  PAUSED' : ''}`,
+    `round ${evolution.round}  ${opts.evolve ? 'evolving' : 'evolution OFF'}`,
+    r ? `progress mean ${r.mean.toFixed(3)}  max ${r.max.toFixed(3)}` : 'progress -',
+    `view: ${VIEW_MODES[view.mode]}`,
+    ``,
+    `swarm genome (weighted mean)`,
+    ...GENES.map((g, i) => `${g.key.padEnd(8)} ${bar((mean[i] - g.min) / (g.max - g.min))} ${mean[i].toFixed(2)}`),
+  ];
+  if (!caps.floatBlend) lines.push('', 'note: no EXT_float_blend, fitness uses half floats');
+  hud.textContent = lines.join('\n');
+}
+function bar(t) {
+  const n = Math.round(Math.max(0, Math.min(1, t)) * 12);
+  return '#'.repeat(n) + '.'.repeat(12 - n);
+}
+
+// Exposed for headless tests and console poking.
+window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze };
+requestAnimationFrame(frame);
