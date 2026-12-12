@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { PingPong, createTarget, dataTexture, FullscreenPass, ScatterPass, clearTarget } from './gpu.js';
-import { COPY_FRAG, WORLD_FRAG, TURRET_FRAG, FIELDS_FRAG, UNITS_FRAG, DEPOSIT_VERT, FITNESS_VERT, SCATTER_FRAG } from './shaders.js';
+import { COPY_FRAG, EDIT_FRAG, MAX_CELL_EDITS, WORLD_FRAG, TURRET_FRAG, FIELDS_FRAG, UNITS_FRAG, DEPOSIT_VERT, FITNESS_VERT, SCATTER_FRAG } from './shaders.js';
 import { GENOME_TEXELS } from './evolution.js';
 
 export class Simulation {
@@ -27,7 +27,7 @@ export class Simulation {
     this.mazeEpoch = 0;
     this.maze = null;
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    this.listeners = { win: [], breed: [] };
+    this.listeners = { win: [], breed: [], tick: [], maze: [] };
     this.busy = { breed: false, win: false };
     this.lastBreedTick = 0;
     this.won = false;
@@ -66,6 +66,13 @@ export class Simulation {
     const size = new THREE.Vector2(1, 1);
     this.sizeUniform = size;
 
+    this.editPass = new FullscreenPass(EDIT_FRAG, {
+      uWorld: { value: null },
+      uDeposit: { value: null },
+      uInfo: { value: null },
+      uEdits: { value: Array.from({ length: MAX_CELL_EDITS }, () => new THREE.Vector4()) },
+      uEditCount: { value: 0 },
+    });
     this.worldPass = new FullscreenPass(WORLD_FRAG, {
       uWorld: { value: null },
       uDeposit: { value: null },
@@ -218,6 +225,7 @@ export class Simulation {
       const period = t.type === 0 ? CONFIG.turrets.sentinel.period : CONFIG.turrets.pulse.period;
       state.set([1, ((i * 0.618) % 1) * period, t.x + 0.5, t.y + 0.5], i * 4);
     });
+    this.turretDefsData = defs;
     this.turretDefsTex = dataTexture(defs, T, 1);
     const stateInit = dataTexture(state, T, 1);
     this.turretCount = maze.turrets.length;
@@ -245,6 +253,48 @@ export class Simulation {
     const sp = maze.spawn;
     this.unitsPass.uniforms.uSpawn.value.set(sp.x0, sp.y0, sp.x1, sp.y1);
     this.lastBreedTick = this.tick;
+    this.emit('maze', maze);
+  }
+
+  /**
+   * Change cells of the live world (see EDIT_FRAG for the rules each edit must pass on the GPU).
+   * @param {{x:number, y:number, kind:'wall'|'hardwall'|'turret'|'repair', hp:number}[]} edits
+   */
+  applyCellEdits(edits) {
+    if (!edits.length || !this.maze) return;
+    const KIND = { wall: 1, hardwall: 2, turret: 4, repair: 5 };
+    const r = this.renderer;
+    const prevTarget = r.getRenderTarget();
+    const prevAutoClear = r.autoClear;
+    r.autoClear = false;
+    const pu = this.editPass.uniforms;
+    for (let start = 0; start < edits.length; start += MAX_CELL_EDITS) {
+      const chunk = edits.slice(start, start + MAX_CELL_EDITS);
+      chunk.forEach((e, i) => pu.uEdits.value[i].set(e.x, e.y, KIND[e.kind], e.hp));
+      pu.uEditCount.value = chunk.length;
+      pu.uWorld.value = this.world.read.texture;
+      pu.uDeposit.value = this.deposit.texture;
+      pu.uInfo.value = this.infoTex;
+      this.editPass.render(r, this.camera, this.world.write);
+      this.world.swap();
+    }
+    r.autoClear = prevAutoClear;
+    r.setRenderTarget(prevTarget);
+  }
+
+  /**
+   * Define (or redefine) a turret slot. The turret is alive while its cell is a turret cell,
+   * so call applyCellEdits with a 'turret' edit for the same cell.
+   */
+  setTurret(slot, { x, y, type, range }) {
+    if (slot < 0 || slot >= CONFIG.turrets.maxTurrets) return;
+    this.turretDefsData.set([x, y, type, range], slot * 4);
+    this.turretDefsTex.needsUpdate = true;
+    if (slot >= this.turretCount) {
+      this.turretCount = slot + 1;
+      this.turretPass.uniforms.uTurretCount.value = this.turretCount;
+      this.fieldsPass.uniforms.uTurretCount.value = this.turretCount;
+    }
   }
 
   copy(srcTexture, target) {
@@ -314,6 +364,7 @@ export class Simulation {
     this.fitnessMaxPass.render(r, this.camera, this.fitnessMax);
 
     this.tick++;
+    this.emit('tick', this.tick);
 
     // 7. Periodic CPU work: win check and breeding (both asynchronous readbacks).
     const tps = CONFIG.ticksPerSecond;
@@ -392,7 +443,7 @@ export class Simulation {
   dispose() {
     for (const x of [this.units, this.world, this.fields, this.turretState]) x && x.dispose();
     for (const x of [this.deposit, this.fitnessSum, this.fitnessMax, this.fitnessReadSum, this.fitnessReadMax]) x && x.dispose();
-    for (const x of [this.copyPass, this.worldPass, this.turretPass, this.fieldsPass, this.unitsPass, this.depositPass, this.fitnessSumPass, this.fitnessMaxPass]) x.dispose();
+    for (const x of [this.copyPass, this.editPass, this.worldPass, this.turretPass, this.fieldsPass, this.unitsPass, this.depositPass, this.fitnessSumPass, this.fitnessMaxPass]) x.dispose();
     for (const x of [this.genomeTex, this.cdfTex, this.infoTex, this.turretDefsTex]) x && x.dispose();
   }
 }

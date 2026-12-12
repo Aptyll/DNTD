@@ -19,6 +19,37 @@ out vec4 outColor;
 void main() { outColor = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
 `;
 
+// Applies a short list of cell edits (from the Architect, later maybe the player) to the world.
+// An edit only lands if the cell still allows it, so a stale CPU decision cannot break the maze:
+//   kind 1 / 2 (membrane): open cell, outside spawn/exit zones, no unit standing in it -> soft / hard wall
+//   kind 4 (turret):   soft or hard wall, or an open cell outside the zones with no unit in it -> turret
+//   kind 5 (repair):   turret -> turret with the given HP
+// Each edit is vec4(x, y, kind, hp).
+export const MAX_CELL_EDITS = 32;
+export const EDIT_FRAG = /* glsl */ `
+uniform sampler2D uWorld;
+uniform sampler2D uDeposit;
+uniform sampler2D uInfo;
+uniform vec4 uEdits[${MAX_CELL_EDITS}];
+uniform int uEditCount;
+out vec4 outWorld;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  vec4 w = texelFetch(uWorld, c, 0);
+  int t = int(w.r + 0.5);
+  for (int i = 0; i < ${MAX_CELL_EDITS}; i++) {
+    if (i >= uEditCount) break;
+    vec4 e = uEdits[i];
+    if (ivec2(e.xy) != c) continue;
+    int kind = int(e.z + 0.5);
+    if ((kind == 1 || kind == 2) && t == 0 && texelFetch(uInfo, c, 0).g < 0.5 && texelFetch(uDeposit, c, 0).b < 0.5) w = vec4(float(kind), e.w, 0.0, 0.0);
+    else if (kind == 4 && (t == 1 || t == 2 || (t == 0 && texelFetch(uInfo, c, 0).g < 0.5 && texelFetch(uDeposit, c, 0).b < 0.5))) w = vec4(4.0, e.w, 0.0, 0.0);
+    else if (kind == 5 && t == 4) w.g = e.w;
+  }
+  outWorld = w;
+}
+`;
+
 export const WORLD_FRAG = /* glsl */ `
 uniform sampler2D uWorld;
 uniform sampler2D uDeposit;

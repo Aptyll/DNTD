@@ -23,6 +23,10 @@ Every 2 seconds the CPU reads the fitness textures asynchronously, breeds (`src/
 and uploads the genome texture and the respawn distribution. Every 6 ticks it reads the max-fitness
 texture to detect a unit at the exit (progress 1.0).
 
+The Architect (maze-side AI, `src/enemy/`, docs/ENEMY.md) hooks the `tick` event after pass 6: it
+scatters units into a 32 x 32 sector heat texture, and every 3 s reads it back and may change cells
+with `applyCellEdits` (checked on the GPU) and define turrets with `setTurret`.
+
 ## Textures
 
 Channel layouts are documented at the top of `src/sim/shaders.js`. Summary:
