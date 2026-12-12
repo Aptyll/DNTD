@@ -5,7 +5,7 @@
 .dn-hud * { box-sizing: border-box; }
 
 .dn-hud[hidden] { display: none; }
-.dn-top { position: absolute; top: 18px; left: 20px; display: flex; align-items: center; gap: 26px; }
+.dn-top { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: calc(20px + env(safe-area-inset-left)); display: flex; align-items: center; gap: 26px; }
 .dn-stat { display: flex; align-items: center; gap: 7px; pointer-events: auto; cursor: default; font-size: 20px; font-weight: 600; letter-spacing: 0.01em; }
 .dn-stat svg { width: 20px; height: 20px; color: var(--ink); }
 
@@ -14,7 +14,7 @@
 .dn-energy b { min-width: 3.2ch; display: inline-block; transition: transform 0.12s; }
 .dn-energy.bump b { transform: scale(1.12); }
 
-.dn-bar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 12px; }
+.dn-bar { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 12px; }
 .dn-sep { width: 1px; height: 30px; background: var(--wall); margin: 0 4px 18px; }
 .dn-btn { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; font: inherit; transition: opacity 0.2s, transform 0.12s; }
 .dn-btn .disc { width: 48px; height: 48px; border-radius: 50%; background: var(--floor); border: 1.5px solid var(--wall); display: grid; place-items: center; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45); transition: border-color 0.2s, background 0.2s; }
@@ -45,3 +45,42 @@
 .dn-picker .dn-btn .disc { width: 40px; height: 40px; }
 
 .dn-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 4; }
+
+/* ---- Phones -------------------------------------------------------------------------------------
+   Portrait: the bar stays at the bottom, a little tighter so six buttons fit a 360 px screen while
+   every disc stays a >= 44 px touch target. Short landscape: the bar becomes a column down the
+   right edge (cost and pips to the left of each disc) so the maze keeps the screen's height. */
+@media (max-width: 520px) {
+  .dn-top { top: calc(14px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); }
+  .dn-bar { gap: 7px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .dn-btn .disc { width: 46px; height: 46px; }
+  .dn-btn.big .disc { width: 52px; height: 52px; }
+  .dn-sep { margin: 0 0 18px; }
+}
+@media (max-width: 360px) {
+  .dn-bar { gap: 5px; }
+  .dn-btn .disc { width: 44px; height: 44px; }
+  .dn-btn.big .disc { width: 48px; height: 48px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .dn-top { top: calc(12px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); }
+  .dn-bar { top: 50%; bottom: auto; left: auto; right: calc(12px + env(safe-area-inset-right)); transform: translateY(-50%); flex-direction: column; align-items: flex-end; gap: 5px; }
+  .dn-sep { width: 30px; height: 1px; margin: 1px 8px 1px 0; }
+  .dn-btn { display: grid; grid-template-columns: auto auto; grid-template-areas: 'cost disc' 'pips disc'; column-gap: 7px; row-gap: 3px; align-items: center; }
+  .dn-btn .disc { grid-area: disc; width: 44px; height: 44px; }
+  .dn-btn.big .disc { width: 50px; height: 50px; }
+  .dn-btn .disc svg { width: 20px; height: 20px; }
+  .dn-btn .cost { grid-area: cost; align-self: end; justify-self: end; }
+  .dn-btn .dn-pips { grid-area: pips; align-self: start; justify-self: end; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .dn-bar { gap: 2px; }
+  .dn-btn .disc { width: 40px; height: 40px; }
+  .dn-btn.big .disc { width: 44px; height: 44px; }
+}
+/* No hover on touch: keep the press feedback, drop the hover border. */
+@media (hover: none) {
+  .dn-btn:hover .disc { border-color: var(--wall); }
+  .dn-btn.ready:hover .disc { border-color: rgba(238, 240, 243, 0.55); }
+  .dn-btn:active .disc { border-color: var(--ink); background: #252930; }
+}

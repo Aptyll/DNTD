@@ -3,6 +3,7 @@
 
 import { icon } from './icons.js';
 import { GENES } from '../sim/genome.js';
+import { isTouch, placeTip, touchHold } from '../ui/touch.js';
 
 const el = (tag, cls, html) => {
   const e = document.createElement(tag);
@@ -286,22 +287,42 @@ export class RunUI {
   installTooltips() {
     let current = null;
     document.addEventListener('pointerover', (e) => {
+      if (isTouch(e)) return; // touch: press and hold instead (src/ui/touch.js)
       const t = e.target.closest && e.target.closest('#run-ui [data-tip]');
       if (t === current) return;
       current = t;
       if (!t) return this.hideTip();
-      const [title, body] = t.dataset.tip.split('|');
-      this.tip.innerHTML = `<b>${title}</b>${body ? `<span>${body}</span>` : ''}`;
-      this.tip.classList.add('on');
+      this.showTip(t);
       this.placeTip(e);
     });
-    document.addEventListener('pointermove', (e) => current && this.placeTip(e));
+    document.addEventListener('pointermove', (e) => current && !isTouch(e) && this.placeTip(e));
+    touchHold.register(
+      (target, x, y) => {
+        const t = target && target.closest && target.closest('#run-ui [data-tip]');
+        if (!t) return false;
+        current = null;
+        this.showTip(t);
+        this.placeTip({ clientX: x, clientY: y }, true);
+        return true;
+      },
+      () => this.hideTip()
+    );
   }
-  placeTip(e) {
+  showTip(t) {
+    const [title, body] = t.dataset.tip.split('|');
+    this.tip.innerHTML = `<b>${title}</b>${body ? `<span>${body}</span>` : ''}`;
+    this.tip.classList.add('on');
+  }
+  placeTip(e, touch = false) {
     const r = this.tip.getBoundingClientRect();
-    const x = Math.min(window.innerWidth - r.width - 8, e.clientX + 14);
-    const y = e.clientY + 18 + r.height > window.innerHeight ? e.clientY - r.height - 12 : e.clientY + 18;
-    this.tip.style.transform = `translate(${Math.max(8, x)}px, ${y}px)`;
+    let x;
+    let y;
+    if (touch) ({ x, y } = placeTip(r.width, r.height, e.clientX, e.clientY, true));
+    else {
+      x = Math.max(8, Math.min(window.innerWidth - r.width - 8, e.clientX + 14));
+      y = e.clientY + 18 + r.height > window.innerHeight ? e.clientY - r.height - 12 : e.clientY + 18;
+    }
+    this.tip.style.transform = `translate(${x}px, ${y}px)`;
   }
   hideTip() {
     this.tip.classList.remove('on');

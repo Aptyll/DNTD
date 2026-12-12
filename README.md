@@ -24,9 +24,12 @@ Tab (debug view) cycles field views (world, exit scent, pheromone, threat + dama
 L toggles lineage colours, G toggles the Architect's cues, Space pause,
 1 to 4 sim speed, `[` `]` halve or double units, N skips to the next maze.
 
+Touch (phones, tablets): tap to buy or build, one finger to pan, pinch to zoom, double tap to fit,
+press and hold anything to see what desktop shows on hover. See [docs/MOBILE.md](docs/MOBILE.md).
+
 URL parameters for testing (see the top of `src/main.js`): `seed`, `maze`, `tier=low|mid|high`, `units`,
 `evolve=0` (no breeding), `genome=random`, `scent` (exit scent range), `advance=0` (stay on a maze), `fast=N`,
-`view=debug` (start in the debug view).
+`view=debug` (start in the debug view), `quality=auto|mobile|high` (phones get `mobile` automatically).
 
 ## Run loop and meta progression
 
@@ -63,6 +66,7 @@ node tools/test-economy.mjs                                # economy model check
 node tools/economy-check.mjs --seconds 150                 # economy smoke test + income breakdown (Playwright)
 node tools/learning-test.mjs --seconds 240 --seeds 1,2,3   # does evolution learn? (needs Playwright + Chromium)
 node tools/test-render.mjs                                 # Night view: winner replay path, tile flip, screenshots (Playwright)
+node tools/test-mobile.mjs                                 # phone emulation: touch controls, layout, quality, desktop keys (Playwright)
 ```
 
 Results and what they mean: [docs/LEARNING_TEST.md](docs/LEARNING_TEST.md).

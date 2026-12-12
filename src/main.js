@@ -12,6 +12,7 @@
 //   run=1            0 disables the run loop (lab, 10-minute runs, summary); advance=0 also disables it
 //   architect=learn  the maze-side AI: learn | heat (greedy, no learning) | random | off
 //   view=night|debug which view starts (V toggles)
+//   quality=auto|mobile|high  auto picks 'mobile' on phones and tablets (src/render/quality.js)
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -22,18 +23,19 @@ import { Simulation } from './sim/simulation.js';
 import { GENES } from './sim/genome.js';
 import { Views, VIEW_MODES } from './render/views.js';
 import { CameraControls } from './render/cameraControls.js';
+import { Quality, detectProfile } from './render/quality.js';
 import { installRun } from './run/install.js';
 import { Architect } from './enemy/architectGpu.js';
 import { ACTIONS, FEATURES } from './enemy/architect.js';
 import { ArchitectView } from './enemy/architectView.js';
-import { installEconomy, fitControls } from './economy/index.js';
+import { installEconomy } from './economy/index.js';
 
 const params = new URLSearchParams(location.search);
 const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
 const opts = {
   seed: num('seed', 1),
   maze: num('maze', 1),
-  tier: params.get('tier') || CONFIG.defaultTier,
+  tier: params.get('tier'),
   units: num('units', CONFIG.startingUnits),
   evolve: num('evolve', 1) !== 0,
   genome: params.get('genome') || 'instincts',
@@ -57,8 +59,8 @@ function fail(msg) {
 }
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-renderer.setSize(window.innerWidth, window.innerHeight, false);
+const quality = new Quality(renderer, detectProfile(params.get('quality')));
+opts.tier = opts.tier || quality.tier || CONFIG.defaultTier;
 const caps = checkCapabilities(renderer);
 if (!caps.ok) fail('This browser or GPU cannot run the simulation:\n' + caps.problems.join('\n'));
 
@@ -72,6 +74,12 @@ const view = new Views(renderer, sim, { mode: opts.view });
 const architectView = new ArchitectView(renderer, architect);
 const controls = new CameraControls(canvas);
 const eco = installEconomy({ renderer, sim, canvas, getCamera: () => controls.camera });
+controls.insets = () => eco.hud.insets(); // frame the maze in the space the HUD leaves free
+const refit = (seconds = 0) => {
+  const b = eco.bounds();
+  controls.fitBounds(b.x0, b.y0, b.x1, b.y1, seconds);
+};
+controls.onDoubleTap = () => refit(0.35);
 
 const state = {
   paused: false,
@@ -124,13 +132,29 @@ window.addEventListener('keydown', (e) => {
   // V, Tab and L are handled by the views (src/render/views.js).
   if (e.key === ' ') state.paused = !state.paused;
   else if (e.key === 'g' || e.key === 'G') architectView.visible = !architectView.visible;
-  else if (e.key === 'f' || e.key === 'F') fitControls(controls, eco.bounds(), canvas);
+  else if (e.key === 'f' || e.key === 'F') refit();
   else if ((e.key === 'n' || e.key === 'N') && !runLoop?.run.active) loadMaze(state.mazeNumber + 1);
   else if (e.key === ']') sim.setActiveUnits(sim.activeUnits * 2);
   else if (e.key === '[') sim.setActiveUnits(Math.max(256, sim.activeUnits / 2));
   else if (e.key >= '1' && e.key <= '4') state.speed = [1, 2, 4, 8][Number(e.key) - 1];
 });
-window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight, false));
+// Resizes and phone rotation: resize the canvas and reframe the maze (the HUD may have moved,
+// e.g. the action bar becomes a column in landscape). Mobile browsers fire resize before the new
+// size settles, so reframe once more shortly after.
+let resizeTimer = null;
+function onResize() {
+  quality.apply();
+  refit();
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    quality.apply();
+    refit();
+  }, 250);
+}
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', onResize);
+// iOS Safari pinch-zooms the page on gesture events even with touch-action: none.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 // Debug learning chart
 const chartCanvas = document.getElementById('chart-canvas');
@@ -187,6 +211,7 @@ function frame(now) {
   }
   state.stepMs = ticks ? (performance.now() - t0) / ticks : state.stepMs; // CPU-side submit time only
   if (runLoop) runLoop.frame(dt, ticks);
+  quality.frame(dt, !runLoop || runLoop.run.active);
 
   eco.update(now);
   controls.update(dt);
@@ -238,5 +263,5 @@ function bar(t) {
 }
 
 // Exposed for headless tests and console poking.
-window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, architect, views: view, controls, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco };
+window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, architect, views: view, controls, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco, quality };
 requestAnimationFrame(frame);

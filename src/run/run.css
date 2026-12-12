@@ -16,8 +16,8 @@
 }
 .rl-screen.on { opacity: 1; visibility: visible; pointer-events: auto; }
 .rl-center { display: flex; flex-direction: column; align-items: center; gap: 22px; }
-.rl-top { position: absolute; top: 18px; right: 20px; }
-.rl-corner { position: absolute; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 8px; }
+.rl-top { position: absolute; top: calc(18px + env(safe-area-inset-top)); right: calc(20px + env(safe-area-inset-right)); }
+.rl-corner { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; }
 
 .rl-chip { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 16px; }
 .rl-chip .ic { width: 18px; height: 18px; color: var(--goal); }
@@ -93,11 +93,11 @@
 .rl-clock i { position: absolute; inset: 0; background: var(--goal); transform-origin: left; }
 .rl-clock.low i { background: var(--danger); }
 .rl-clock.held i { opacity: .45; }
-.rl-pips { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto; padding: 4px; }
+.rl-pips { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto; padding: 4px; }
 .rl-pips b { width: 8px; height: 8px; border-radius: 2px; background: var(--ink); }
 .rl-pips b.now { background: transparent; border: 1px solid var(--sub); box-sizing: border-box; animation: rl-blink 1.4s ease-in-out infinite; }
 @keyframes rl-blink { 50% { opacity: .35; } }
-.rl-flag { position: absolute; right: 16px; bottom: 16px; pointer-events: auto; opacity: .4; }
+.rl-flag { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); pointer-events: auto; opacity: .4; }
 .rl-flag:hover { opacity: 1; }
 .rl-flag.armed { opacity: 1; color: var(--danger); border-color: var(--danger); }
 .rl-cleared { position: absolute; top: 50%; left: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; display: grid; place-items: center; color: var(--goal); opacity: 0; }
@@ -114,6 +114,33 @@
 @media (max-width: 640px) {
   .rl-ups { grid-template-columns: repeat(3, 64px); }
   .rl-big { font-size: 96px; }
+}
+/* Phones. Buttons stay >= 44 px touch targets. In portrait the end-run flag moves to the top right
+   (the action bar owns the bottom); in short landscape to the bottom left (the bar is a column on
+   the right). Short landscape also shrinks the lab and summary so they fit ~360 px of height. */
+@media (max-width: 520px) {
+  .rl-btn { width: 44px; height: 44px; }
+  .rl-flag { top: calc(12px + env(safe-area-inset-top)); bottom: auto; right: calc(12px + env(safe-area-inset-right)); }
+  .rl-gains { flex-wrap: wrap; justify-content: center; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .rl-btn { width: 44px; height: 44px; }
+  .rl-flag { right: auto; left: calc(14px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .rl-center { gap: 14px; }
+  .rl-play { width: 76px; height: 76px; }
+  .rl-play .ic { width: 30px; height: 30px; }
+  .rl-ups { gap: 10px; margin-top: 4px; }
+  .rl-up { height: 70px; }
+  .rl-big { font-size: 76px; }
+  .rl-big .crown { top: -22px; width: 26px; height: 26px; }
+  .rl-bars { height: 52px; }
+  .rl-bars b { height: calc(6px + var(--h) * 46px); }
+  .rl-top { top: calc(12px + env(safe-area-inset-top)); }
+  .rl-corner { bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (hover: none) {
+  .rl-flag { opacity: .6; }
+  .rl-play:hover, .rl-up.ready:hover { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rl-play, .rl-pips b.now { animation: none; }
