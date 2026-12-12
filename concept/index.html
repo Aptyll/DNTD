@@ -908,7 +908,7 @@ function frame(now) {
 /* ---------- boot ---------- */
 function start(data) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('dn-visual') || '{}'); } catch (e) { }
-  const st = data?.style || saved.style || (matchMedia('(prefers-color-scheme: dark)').matches || document.documentElement.dataset.theme === 'dark' ? 'night' : 'paper');
+  const st = data?.style || saved.style || 'night';
   viewKey = data?.view || saved.view || 'top';
   initVariants(); resize();
   applyStyle(STYLES[st] ? st : 'paper');
