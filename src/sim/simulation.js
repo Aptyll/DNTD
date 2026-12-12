@@ -199,12 +199,15 @@ export class Simulation {
     const worldData = new Float32Array(N * 4);
     const fieldData = new Float32Array(N * 4);
     const infoData = new Float32Array(N * 4);
+    const rw = CONFIG.economy.rewards;
+    const wallReward = { 1: rw.soft, 2: rw.hard }; // turrets pay a separate bounty
     for (let i = 0; i < N; i++) {
       worldData[i * 4] = maze.cells[i];
       worldData[i * 4 + 1] = maze.hp[i];
       fieldData[i * 4 + 2] = maze.scent[i];
       infoData[i * 4] = maze.progress[i];
       infoData[i * 4 + 1] = maze.zone[i];
+      infoData[i * 4 + 2] = wallReward[maze.cells[i]] || 0; // energy earned when this cell is dug out
     }
     const worldInit = dataTexture(worldData, W, H);
     const fieldInit = dataTexture(fieldData, W, H);
