@@ -3,7 +3,7 @@
 // Texture layouts (all RGBA float, one texel per cell / unit / lineage / turret):
 //   world   (maze W x H):  R cell type (0 open, 1 soft, 2 hard, 3 border, 4 turret), G hp, B dug flag (1 = was wall), A unused
 //   fields  (maze W x H):  R pheromone, G damage this tick, B exit scent, A turret threat
-//   info    (maze W x H):  R progress to exit (0..1, static, fitness only), G zone (0 none, 1 spawn, 2 exit)
+//   info    (maze W x H):  R progress to exit (0..1, static, fitness only), G zone (0 none, 1 spawn, 2 exit), B energy reward when dug (economy)
 //   deposit (maze W x H):  R pheromone laid, G dig damage, B unit count  (cleared and re-scattered every tick)
 //   unitsA  (S x S):       R x, G y (cell units), B heading (radians), A energy
 //   unitsB  (S x S):       R version * 256 + lineage, G hp (0 = never spawned, -1 = died this tick), B best progress, A action (0 move, 1 dig, 2 blocked)

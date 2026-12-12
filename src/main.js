@@ -11,6 +11,7 @@
 //   scent=48         exit scent range in cells
 //   run=1            0 disables the run loop (lab, 10-minute runs, summary); advance=0 also disables it
 //   architect=learn  the maze-side AI: learn | heat (greedy, no learning) | random | off
+//   view=night|debug which view starts (V toggles)
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -19,12 +20,13 @@ import { generateMaze } from './sim/maze.js';
 import { Evolution } from './sim/evolution.js';
 import { Simulation } from './sim/simulation.js';
 import { GENES } from './sim/genome.js';
-import { DebugView, VIEW_MODES } from './render/debugView.js';
+import { Views, VIEW_MODES } from './render/views.js';
 import { CameraControls } from './render/cameraControls.js';
 import { installRun } from './run/install.js';
 import { Architect } from './enemy/architectGpu.js';
 import { ACTIONS, FEATURES } from './enemy/architect.js';
 import { ArchitectView } from './enemy/architectView.js';
+import { installEconomy, fitControls } from './economy/index.js';
 
 const params = new URLSearchParams(location.search);
 const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
@@ -38,6 +40,7 @@ const opts = {
   fast: num('fast', 0),
   advance: num('advance', 1) !== 0,
   architect: params.get('architect') || (CONFIG.architect.enabled ? (CONFIG.architect.learn ? 'learn' : 'random') : 'off'),
+  view: params.get('view') || 'night',
 };
 opts.run = num('run', 1) !== 0 && opts.advance;
 if (params.has('scent')) CONFIG.fields.exitScentRange = num('scent', CONFIG.fields.exitScentRange);
@@ -65,9 +68,10 @@ const sim = new Simulation(renderer, { unitSide, evolution, caps, seed: opts.see
 sim.setActiveUnits(opts.units);
 const architect = new Architect(sim, { seed: opts.seed, policy: opts.architect === 'off' ? 'learn' : opts.architect });
 architect.enabled = opts.architect !== 'off';
-const view = new DebugView(renderer);
+const view = new Views(renderer, sim, { mode: opts.view });
 const architectView = new ArchitectView(renderer, architect);
 const controls = new CameraControls(canvas);
+const eco = installEconomy({ renderer, sim, canvas, getCamera: () => controls.camera });
 
 const state = {
   paused: false,
@@ -88,7 +92,10 @@ function loadMaze(n, seed = opts.seed) {
   state.genMs = performance.now() - t0;
   sim.loadMaze(maze);
   view.setMaze(sim);
-  controls.fit(maze.width, maze.height);
+  // Maze plus the safe zone on its left. During a tile flip the camera glides to the new
+  // (bigger) maze instead of jumping.
+  const b = eco.bounds(maze);
+  controls.fitBounds(b.x0, b.y0, b.x1, b.y1, view.flipping ? view.flipSeconds * 0.9 : 0);
   state.mazeNumber = n;
   state.mazeStartTick = sim.tick;
 }
@@ -110,17 +117,14 @@ architect.on('cycle', (s) => {
 });
 
 loadMaze(opts.maze);
-const runLoop = opts.run ? installRun({ sim, evolution, loadMaze, baseUnits: opts.units }) : null;
+const runLoop = opts.run ? installRun({ sim, evolution, loadMaze, baseUnits: opts.units, views: view }) : null;
 
 // Keyboard
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab') {
-    e.preventDefault();
-    view.cycleMode(e.shiftKey ? -1 : 1);
-  } else if (e.key === ' ') state.paused = !state.paused;
-  else if (e.key === 'l' || e.key === 'L') view.colorByLineage = !view.colorByLineage;
-  else if (e.key === 'v' || e.key === 'V') architectView.visible = !architectView.visible;
-  else if (e.key === 'f' || e.key === 'F') controls.fit(sim.maze.width, sim.maze.height);
+  // V, Tab and L are handled by the views (src/render/views.js).
+  if (e.key === ' ') state.paused = !state.paused;
+  else if (e.key === 'g' || e.key === 'G') architectView.visible = !architectView.visible;
+  else if (e.key === 'f' || e.key === 'F') fitControls(controls, eco.bounds(), canvas);
   else if ((e.key === 'n' || e.key === 'N') && !runLoop?.run.active) loadMaze(state.mazeNumber + 1);
   else if (e.key === ']') sim.setActiveUnits(sim.activeUnits * 2);
   else if (e.key === '[') sim.setActiveUnits(Math.max(256, sim.activeUnits / 2));
@@ -177,12 +181,17 @@ function frame(now) {
     }
   }
   const t0 = performance.now();
-  for (let i = 0; i < ticks; i++) sim.step();
+  for (let i = 0; i < ticks; i++) {
+    sim.step();
+    view.afterStep(sim); // must follow every step: records unit paths for the winner replay
+  }
   state.stepMs = ticks ? (performance.now() - t0) / ticks : state.stepMs; // CPU-side submit time only
   if (runLoop) runLoop.frame(dt, ticks);
 
+  eco.update(now);
   controls.update(dt);
-  view.render(sim, controls.camera, controls.pixelsPerCell);
+  view.render(sim, controls.camera, controls.pixelsPerCell, dt);
+  eco.render(now);
   architectView.render(controls.camera, sim.tick + (opts.fast > 0 ? 0 : acc));
   if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) updateHud();
   requestAnimationFrame(frame);
@@ -201,7 +210,7 @@ function updateHud() {
     `fps ${fpsAvg.toFixed(0)}  speed ${state.speed}x${state.paused ? '  PAUSED' : ''}`,
     `round ${evolution.round}  ${opts.evolve ? 'evolving' : 'evolution OFF'}`,
     r ? `progress mean ${r.mean.toFixed(3)}  max ${r.max.toFixed(3)}` : 'progress -',
-    `view: ${VIEW_MODES[view.mode]}`,
+    `view: ${view.mode === 'night' ? 'night (V for debug)' : VIEW_MODES[view.debug.mode]}`,
     ``,
     `swarm genome (weighted mean)`,
     ...GENES.map((g, i) => `${g.key.padEnd(8)} ${bar((mean[i] - g.min) / (g.max - g.min))} ${mean[i].toFixed(2)}`),
@@ -229,5 +238,5 @@ function bar(t) {
 }
 
 // Exposed for headless tests and console poking.
-window.DNTD = { sim, evolution, architect, state, opts, caps, CONFIG, loadMaze, run: runLoop?.run, meta: runLoop?.meta };
+window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, architect, views: view, controls, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco };
 requestAnimationFrame(frame);

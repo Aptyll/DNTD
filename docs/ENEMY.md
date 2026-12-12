@@ -58,7 +58,7 @@ Without it the first builds are random and it wastes its early budget.
 
 ## Visual cues (no text)
 
-Drawn by `src/enemy/architectView.js` over any view, in danger coral `#ff6d60`; key V toggles them.
+Drawn by `src/enemy/architectView.js` over any view, in danger coral `#ff6d60`; key G toggles them.
 
 - **Gaze:** a faint breathing haze over the sectors it currently values most. You see where it is looking before it builds.
 - **Telegraph:** a ring closing onto the site for 1.5 s.

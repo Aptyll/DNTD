@@ -93,7 +93,7 @@ export class ArchitectView {
       transparent: true,
       depthTest: false,
       depthWrite: false,
-      uniforms: { uAttention: { value: this.attTex }, uColor: { value: DANGER }, uTime: { value: 0 }, uStrength: { value: 0.16 } },
+      uniforms: { uAttention: { value: this.attTex }, uColor: { value: DANGER }, uTime: { value: 0 }, uStrength: { value: 0.1 } },
     });
     this.gaze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.gazeMat);
     this.gaze.frustumCulled = false;
