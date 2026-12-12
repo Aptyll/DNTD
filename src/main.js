@@ -9,6 +9,7 @@
 //   fast=0           if > 0, run this many ticks per frame regardless of real time (headless tests)
 //   advance=1        0 stays on the same maze after a clear (for learning measurements)
 //   scent=48         exit scent range in cells
+//   run=1            0 disables the run loop (lab, 10-minute runs, summary); advance=0 also disables it
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -19,6 +20,7 @@ import { Simulation } from './sim/simulation.js';
 import { GENES } from './sim/genome.js';
 import { DebugView, VIEW_MODES } from './render/debugView.js';
 import { CameraControls } from './render/cameraControls.js';
+import { installRun } from './run/install.js';
 
 const params = new URLSearchParams(location.search);
 const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
@@ -32,6 +34,7 @@ const opts = {
   fast: num('fast', 0),
   advance: num('advance', 1) !== 0,
 };
+opts.run = num('run', 1) !== 0 && opts.advance;
 if (params.has('scent')) CONFIG.fields.exitScentRange = num('scent', CONFIG.fields.exitScentRange);
 
 const canvas = document.getElementById('view');
@@ -70,9 +73,9 @@ const state = {
   genMs: 0,
 };
 
-function loadMaze(n) {
+function loadMaze(n, seed = opts.seed) {
   const t0 = performance.now();
-  const maze = generateMaze(n, opts.seed);
+  const maze = generateMaze(n, seed);
   state.genMs = performance.now() - t0;
   sim.loadMaze(maze);
   view.setMaze(sim);
@@ -85,7 +88,8 @@ sim.on('win', (e) => {
   const ticks = sim.tick - state.mazeStartTick;
   state.wins.push({ maze: e.maze, ticks, seconds: ticks / CONFIG.ticksPerSecond, lineage: e.lineage, round: evolution.round });
   // With advance=0 the maze stays and later clears are counted per round (stats.exits).
-  if (opts.advance) loadMaze(state.mazeNumber + 1);
+  if (runLoop) runLoop.run.win(e);
+  else if (opts.advance) loadMaze(state.mazeNumber + 1);
 });
 sim.on('breed', (s) => {
   state.rounds.push({ round: s.round, tick: s.tick, maze: s.maze, mean: s.meanDeathProgress, max: s.roundMax, exits: s.exits, best: s.bestFitness, deaths: s.deaths });
@@ -93,6 +97,7 @@ sim.on('breed', (s) => {
 });
 
 loadMaze(opts.maze);
+const runLoop = opts.run ? installRun({ sim, evolution, loadMaze, baseUnits: opts.units }) : null;
 
 // Keyboard
 window.addEventListener('keydown', (e) => {
@@ -102,7 +107,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === ' ') state.paused = !state.paused;
   else if (e.key === 'l' || e.key === 'L') view.colorByLineage = !view.colorByLineage;
   else if (e.key === 'f' || e.key === 'F') controls.fit(sim.maze.width, sim.maze.height);
-  else if (e.key === 'n' || e.key === 'N') loadMaze(state.mazeNumber + 1);
+  else if ((e.key === 'n' || e.key === 'N') && !runLoop?.run.active) loadMaze(state.mazeNumber + 1);
   else if (e.key === ']') sim.setActiveUnits(sim.activeUnits * 2);
   else if (e.key === '[') sim.setActiveUnits(Math.max(256, sim.activeUnits / 2));
   else if (e.key >= '1' && e.key <= '4') state.speed = [1, 2, 4, 8][Number(e.key) - 1];
@@ -149,7 +154,7 @@ function frame(now) {
   fpsAvg = fpsAvg * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
 
   let ticks = 0;
-  if (!state.paused) {
+  if (!state.paused && !runLoop?.run.holdsSim) {
     if (opts.fast > 0) ticks = opts.fast;
     else {
       acc += dt * CONFIG.ticksPerSecond * state.speed;
@@ -160,6 +165,7 @@ function frame(now) {
   const t0 = performance.now();
   for (let i = 0; i < ticks; i++) sim.step();
   state.stepMs = ticks ? (performance.now() - t0) / ticks : state.stepMs; // CPU-side submit time only
+  if (runLoop) runLoop.frame(dt, ticks);
 
   controls.update(dt);
   view.render(sim, controls.camera, controls.pixelsPerCell);
@@ -194,5 +200,5 @@ function bar(t) {
 }
 
 // Exposed for headless tests and console poking.
-window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze };
+window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, run: runLoop?.run, meta: runLoop?.meta };
 requestAnimationFrame(frame);
