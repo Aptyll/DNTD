@@ -87,6 +87,16 @@ export const CONFIG = {
   // How often (ticks) the CPU checks the GPU for a unit at the exit.
   winCheckInterval: 6,
 
+  // Winner-path replay (src/render/pathRecorder.js) and the Night view's transitions.
+  replay: {
+    // Ticks between path samples. A step must stay within 7 cells per axis: 8 ticks at the
+    // maximum Speed trait (0.35 x 1.75 cells per tick) is 4.9 cells.
+    samplePeriod: 8,
+    historyBudgetMB: 128, // cap for path history at the tier's full unit capacity (see docs/RENDERING.md)
+    seconds: 4, // default replay length when no run controller decides it
+    flipSeconds: 1.8, // tile-flip transition between mazes
+  },
+
   // Economy and safe zone (src/economy/). Starting guesses from the GDD, to tune in playtests.
   economy: {
     startingEnergy: 150,

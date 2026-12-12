@@ -6,3 +6,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d6cf; fon
 #chart .label { font-size: 10px; color: #6b6f76; margin-bottom: 4px; }
 #help { bottom: 10px; left: 10px; color: #6b6f76; font-size: 11px; }
 #error { top: 40%; left: 50%; transform: translateX(-50%); max-width: 520px; color: #8a2b20; white-space: pre-wrap; }
+
+/* Night view (src/render/nightView.js): dark page, debug panels only in the debug view (V). */
+body.view-night { background: #101215; }
+body.view-night #hud, body.view-night #chart, body.view-night #help { display: none; }
