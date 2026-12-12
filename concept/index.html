@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Neuron visual concept</title>
+<meta name="claude:search" content="A live 3D concept demo for a reverse tower defense game: a swarm of evolving dots flows from a safe zone through a cellular automata maze, chews through walls, dodges turrets, and when one reaches the end zone its path is traced and every maze tile flips over into a bigger maze. Three switchable styles (light paper, night, pure ink) in a calm, minimalist, top-down look with soft shadows. Built with three.js.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e4e6e9;--ink:#15171b;--sub:#5f646c;--card:rgba(250,250,251,.9);--line:rgba(21,23,27,.1);--acc:#2c6bed;--on:#15171b;--onInk:#fff;--danger:#ef5246}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;transition:background .4s}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
+h1{position:fixed;left:max(20px,env(safe-area-inset-left));top:16px;margin:0;font:600 17px/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;pointer-events:none;display:flex;align-items:center;gap:8px}
+h1 i{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* game HUD: numbers and glyphs, words only on hover */
+#hud{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,.07)}
+.st{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font:600 15px/1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.st.dim{color:var(--sub)}
+#levels{display:flex;gap:5px;padding:0 8px}
+#levels i{width:9px;height:9px;border-radius:3px;border:1.6px solid var(--ink);opacity:.35}
+#levels i.on{background:var(--ink);opacity:1}#levels i.done{opacity:.8;background:var(--ink)}
+.sep{width:1px;height:20px;background:var(--line)}
+#prog{width:72px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#prog b{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+/* style lab toolbar (a dev tool for comparing looks, not game UI) */
+#lab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:14px;display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;box-shadow:0 8px 24px rgba(0,0,0,.07);flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 28px)}
+#lab button{display:grid;place-items:center;min-width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;font:600 13px/1 Inter,sans-serif;padding:0 8px}
+#lab button[aria-pressed=true]{background:var(--on);color:var(--onInk)}
+#lab button:hover{background:var(--line)}#lab button[aria-pressed=true]:hover{background:var(--on)}
+.sw{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:block;overflow:hidden;position:relative}
+.sw::after{content:"";position:absolute;inset:50% 0 0 0;background:var(--k)}
+#lab input{width:96px;accent-color:var(--ink)}
+.grp{display:flex;align-items:center;gap:2px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#tip{position:fixed;pointer-events:none;background:var(--on);color:var(--onInk);font-size:13px;line-height:1.35;padding:7px 10px;border-radius:9px;max-width:240px;opacity:0;transition:opacity .12s;z-index:5}
+#tip b{display:block;font-weight:600}
+#tip span{opacity:.75}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.fx{position:absolute;transform:translate(-50%,-50%);font:600 14px Inter,sans-serif;color:var(--ink);transition:transform 1.1s ease-out,opacity 1.1s ease-in}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--sub);font-size:15px}
+@media(max-width:720px){#hud{top:44px;max-width:calc(100vw - 20px);overflow-x:auto}.st{padding:4px 6px;font-size:14px}#prog{width:44px}#lab input{width:80px}}
+@media(prefers-reduced-motion:reduce){body{transition:none}.fx{transition:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<h1><i></i>Digital Neuron</h1>
+<nav id="hud">
+ <div id="levels" data-tip="Maze|Which maze of this run you are on. Each clear flips the board into a bigger one."></div>
+ <span class="sep"></span>
+ <div class="st" data-tip="Swarm|Units alive right now"><svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.5"/><circle cx="15.5" cy="7.5" r="2"/><circle cx="12" cy="15.5" r="3"/></svg><span id="s-alive">0</span></div>
+ <div class="st dim" data-tip="Fallen|Units lost to turrets this maze"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg><span id="s-dead">0</span></div>
+ <div class="st dim" data-tip="Walls dug|Walls the swarm chewed through"><svg class="ic" viewBox="0 0 24 24"><path d="M4 18h16M6 18v-6l3-2 2 3 3-4 4 3v6"/></svg><span id="s-walls">0</span></div>
+ <span class="sep"></span>
+ <div class="st" data-tip="Evolution|How far the best lineage gets, and its generation"><svg class="ic" viewBox="0 0 24 24"><path d="M8 3c0 6 8 6 8 12s-8 6-8 6M16 3c0 6-8 6-8 12M9 7h6M9 17h6"/></svg><div id="prog"><b></b></div><span id="s-gen" class="dim">0</span></div>
+ <span class="sep"></span>
+ <div class="st" data-tip="Energy|Income from generators, dug walls and turret bounties"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></svg><span id="s-inc">0</span></div>
+</nav>
+<div id="lab">
+ <div class="grp" id="style">
+  <button data-v="paper" data-tip="Paper style|Light, white blocks, two accent colors" style="--k:#16181d"><span class="sw" style="background:#f4f5f6;--k:#2c6bed"></span></button>
+  <button data-v="night" data-tip="Night style|Same idea in the dark" ><span class="sw" style="background:#1c1f24;--k:#7ea6ff"></span></button>
+  <button data-v="ink" data-tip="Ink style|Pure black and white, no accent color"><span class="sw" style="background:#fff;--k:#161616"></span></button>
+ </div>
+ <span class="sep"></span>
+ <div class="grp" id="view">
+  <button data-v="top" data-tip="Top-down view"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></button>
+  <button data-v="tilt" data-tip="Tilted view"><svg class="ic" viewBox="0 0 24 24"><path d="M3 15l9 5 9-5-9-5z"/><path d="M3 15V11l9-5 9 5v4"/></svg></button>
+ </div>
+ <span class="sep"></span>
+ <label class="grp" data-tip="Swarm size|Population cap. This demo simulates on the CPU, the game will on the GPU."><svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.5"/><circle cx="15.5" cy="7.5" r="2"/><circle cx="12" cy="15.5" r="3"/></svg><input type="range" id="units" min="1000" max="40000" step="1000" value="12000" aria-label="Swarm size"></label>
+ <span class="sep"></span>
+ <div class="grp" id="speed"><button data-v="1" data-tip="Normal speed">1x</button><button data-v="2" data-tip="Double speed">2x</button><button data-v="4" data-tip="Quadruple speed">4x</button></div>
+ <span class="sep"></span>
+ <button id="pause" data-tip="Pause|Space"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+ <button id="win" data-tip="Skip to win|Jump to the replay and tile flip (W)"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l7 6-7 6zM16 6v12"/></svg></button>
+</div>
+<div id="tip"></div>
+<div id="loading">Loading three.js from the CDN</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const $ = s => document.querySelector(s);
+$('#loading').remove();
+
+/* ---------- constants ---------- */
+const WW = 88, WH = 56, NC = WW * WH;           // world grid, the largest maze
+const LEVELS = [[36, 24], [52, 34], [70, 44], [88, 56]];
+const VOID = 0, FLOOR = 1, WALL = 2, TURRET = 3, GOAL = 4;
+const WALL_HP = 26, TURRET_HP = 70, WALL_H = 0.46, FLOOR_T = 0.14;
+const MAXU = 40000, NV = 32, RING = 256;
+const SZ = { x0: -14, x1: -3, z0: -7.5, z1: 8.5 };  // safe zone plate
+const cellX = i => i + 0.5, cellZ = j => j - WH / 2 + 0.5;
+
+const STYLES = {
+  paper: { bg: '#dfe2e6', plate: '#d3d7dc', floor: '#eceef1', scar: '#e0e3e7', wall: '#ffffff', unit: '#16181d', danger: '#ef5246', goal: '#2c6bed', goalTile: '#d6e2fb', trail: '#2c6bed', gen: '#16181d', amb: 2.35, sun: 1.0, shadow: 0x000000, ui: { ink: '#15171b', sub: '#5f646c', card: 'rgba(250,250,251,.88)', line: 'rgba(21,23,27,.1)', on: '#15171b', onInk: '#fff', scheme: 'light' } },
+  night: { bg: '#101215', plate: '#16191d', floor: '#1c1f24', scar: '#16181c', wall: '#30353d', unit: '#eef0f3', danger: '#ff6d60', goal: '#7ea6ff', goalTile: '#22304d', trail: '#9ab8ff', gen: '#eef0f3', amb: 2.4, sun: 1.3, ui: { ink: '#eef0f3', sub: '#9aa0a9', card: 'rgba(24,27,31,.88)', line: 'rgba(238,240,243,.12)', on: '#eef0f3', onInk: '#101215', scheme: 'dark' } },
+  ink: { bg: '#ffffff', plate: '#efefef', floor: '#ffffff', scar: '#f0f0f0', wall: '#161616', unit: '#161616', danger: '#161616', goal: '#161616', goalTile: '#cfcfcf', trail: '#161616', gen: '#161616', amb: 2.6, sun: 0.9, ui: { ink: '#161616', sub: '#666', card: 'rgba(255,255,255,.92)', line: 'rgba(0,0,0,.12)', on: '#161616', onInk: '#fff', scheme: 'light' } },
+};
+
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = Math.random;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+
+/* ---------- maze generation: Mazectric cellular automaton (B3/S1234) ---------- */
+function genLevel(L, seed) {
+  const [W, H] = LEVELS[L], j0 = (WH - H) / 2, r = rng(seed);
+  let a = new Uint8Array(W * H), b = new Uint8Array(W * H);
+  for (let k = 0; k < W * H; k++) a[k] = r() < 0.35 ? 1 : 0;
+  for (let it = 0; it < 12; it++) {
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      let n = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const x = i + di, y = j + dj;
+        if (x >= 0 && y >= 0 && x < W && y < H) n += a[y * W + x];
+      }
+      const k = j * W + i;
+      b[k] = a[k] ? (n >= 1 && n <= 4 ? 1 : 0) : (n === 3 ? 1 : 0);
+    }
+    [a, b] = [b, a];
+  }
+  for (let k = 0; k < W * H; k++) if (a[k] && r() < 0.05) a[k] = 0;   // a few loops
+  const T = new Uint8Array(NC), hp = new Float32Array(NC);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const c = (j + j0) * WW + i;
+    T[c] = a[j * W + i] ? WALL : FLOOR; hp[c] = WALL_HP;
+  }
+  const gi = W - 5, gj = j0 + 2 + Math.floor(r() * (H - 7));
+  const mid = WH / 2;
+  for (let j = gj - 1; j <= gj + 3; j++) for (let i = gi - 1; i <= gi + 3; i++) if (i < W && j >= j0 && j < j0 + H) T[j * WW + i] = FLOOR;
+  for (let j = gj; j < gj + 3; j++) for (let i = gi; i < gi + 3; i++) T[j * WW + i] = GOAL;
+  for (let j = mid - 1; j <= mid + 1; j++) for (let i = 0; i < 3; i++) T[j * WW + i] = FLOOR;
+  // turrets on floor cells, mid-route, spaced apart
+  const lv = { L, W, H, j0, T, hp, gi, gj, turrets: [] };
+  const d = new Float32Array(NC); dijkstra(lv, d, false);
+  let maxd = 0; for (let c = 0; c < NC; c++) if (d[c] < 1e8 && d[c] > maxd) maxd = d[c];
+  const want = 5 + L * 4, cand = [];
+  for (let c = 0; c < NC; c++) {
+    if (T[c] !== FLOOR) continue;
+    const i = c % WW, j = (c / WW) | 0;
+    if (i < 6 || (i >= gi - 2 && Math.abs(j - gj - 1) < 4)) continue;
+    const f = d[c] / maxd;
+    if (f > 0.12 && f < 0.9) cand.push(c);
+  }
+  for (let tries = 0; tries < 4000 && lv.turrets.length < want && cand.length; tries++) {
+    const c = cand[Math.floor(r() * cand.length)], i = c % WW, j = (c / WW) | 0;
+    if (lv.turrets.some(t => Math.hypot(t.i - i, t.j - j) < 6)) continue;
+    T[c] = TURRET;
+    lv.turrets.push({ c, i, j, type: lv.turrets.length % 3 === 2 ? 'pulse' : 'shot', hp: TURRET_HP, cd: r(), alive: true });
+  }
+  return lv;
+}
+
+/* ---------- flow fields (Dijkstra from the end zone, walls cost extra so the swarm chews through) ---------- */
+const heap = { k: new Int32Array(NC * 8), v: new Float32Array(NC * 8), n: 0 };
+function hpush(c, v) { let i = heap.n++; while (i > 0) { const p = (i - 1) >> 1; if (heap.v[p] <= v) break; heap.k[i] = heap.k[p]; heap.v[i] = heap.v[p]; i = p; } heap.k[i] = c; heap.v[i] = v; }
+function hpop() { const top = heap.k[0], last = heap.n - 1, lk = heap.k[last], lvv = heap.v[last]; heap.n = last; let i = 0; for (;;) { let l = 2 * i + 1; if (l >= last) break; if (l + 1 < last && heap.v[l + 1] < heap.v[l]) l++; if (heap.v[l] >= lvv) break; heap.k[i] = heap.k[l]; heap.v[i] = heap.v[l]; i = l; } heap.k[i] = lk; heap.v[i] = lvv; return top; }
+const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+function stepCost(lv, c, danger) {
+  const t = lv.T[c];
+  if (t === VOID || t === TURRET) return Infinity;
+  let k = t === WALL ? 4 + 10 * lv.hp[c] / WALL_HP : 1;
+  if (danger) k += danger[c];
+  return k;
+}
+function dijkstra(lv, dist, danger) {
+  dist.fill(1e9); heap.n = 0;
+  for (let c = 0; c < NC; c++) if (lv.T[c] === GOAL) { dist[c] = 0; hpush(c, 0); }
+  while (heap.n) {
+    const c = hpop(), dc = dist[c], i = c % WW, j = (c / WW) | 0;
+    for (const [di, dj, m] of N8) {
+      const x = i + di, y = j + dj;
+      if (x < 0 || y < 0 || x >= WW || y >= WH) continue;
+      if (di && dj && (lv.T[j * WW + x] !== FLOOR && lv.T[j * WW + x] !== GOAL || lv.T[y * WW + i] !== FLOOR && lv.T[y * WW + i] !== GOAL)) continue;
+      const n = y * WW + x, k = stepCost(lv, n, danger);
+      if (k === Infinity) continue;
+      const nd = dc + k * m;
+      if (nd < dist[n]) { dist[n] = nd; hpush(n, nd); }
+    }
+  }
+}
+const distA = new Float32Array(NC), distB = new Float32Array(NC), danger = new Float32Array(NC);
+const fax = new Float32Array(NC), faz = new Float32Array(NC), fbx = new Float32Array(NC), fbz = new Float32Array(NC);
+let maxDist = 1;
+function dirs(lv, dist, fx, fz) {
+  for (let c = 0; c < NC; c++) {
+    fx[c] = 0; fz[c] = 0;
+    if (dist[c] >= 1e9) continue;
+    const i = c % WW, j = (c / WW) | 0;
+    let best = dist[c], bx = 0, bz = 0;
+    for (const [di, dj] of N8) {
+      const x = i + di, y = j + dj;
+      if (x < 0 || y < 0 || x >= WW || y >= WH) continue;
+      const n = y * WW + x;
+      if (dist[n] < best) {
+        if (di && dj && (lv.T[j * WW + x] === WALL || lv.T[j * WW + x] === TURRET || lv.T[y * WW + i] === WALL || lv.T[y * WW + i] === TURRET)) continue;
+        best = dist[n]; bx = di; bz = dj;
+      }
+    }
+    const m = Math.hypot(bx, bz) || 1; fx[c] = bx / m; fz[c] = bz / m;
+  }
+}
+function buildFields(lv) {
+  danger.fill(0);
+  for (const t of lv.turrets) if (t.alive) {
+    const rr = t.type === 'pulse' ? 3 : 5;
+    for (let y = t.j - rr; y <= t.j + rr; y++) for (let x = t.i - rr; x <= t.i + rr; x++) {
+      if (x < 0 || y < 0 || x >= WW || y >= WH) continue;
+      const dd = Math.hypot(x - t.i, y - t.j); if (dd <= rr) danger[y * WW + x] += 6 * (1 - dd / (rr + 1));
+    }
+  }
+  dijkstra(lv, distA, null); dijkstra(lv, distB, danger);
+  dirs(lv, distA, fax, faz); dirs(lv, distB, fbx, fbz);
+  maxDist = 1; const mc = (WH / 2) * WW; if (distA[mc] < 1e9) maxDist = distA[mc];
+}
+
+/* ---------- three.js setup ---------- */
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
+const controls = new OrbitControls(camera, canvas);
+controls.enableRotate = false; controls.screenSpacePanning = true; controls.enableDamping = true;
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.minZoom = 0.008; controls.maxZoom = 0.6;
+
+const amb = new THREE.AmbientLight(0xffffff, 2);
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(37 - 30, 60, -24); sun.target.position.set(37, 0, 0);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 200 });
+sun.shadow.radius = 4; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+scene.add(amb, sun, sun.target);
+
+const mats = {
+  floor: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+  wall: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+  plate: new THREE.MeshLambertMaterial(),
+  danger: new THREE.MeshLambertMaterial(),
+  ring: new THREE.MeshBasicMaterial({ transparent: true, opacity: .22, depthWrite: false }),
+  pulse: new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, depthWrite: false }),
+  gen: new THREE.MeshLambertMaterial(),
+  trail: new THREE.MeshBasicMaterial({ transparent: true }),
+  goal: new THREE.MeshBasicMaterial({ transparent: true, opacity: .9, depthWrite: false }),
+  debris: new THREE.MeshLambertMaterial(),
+};
+
+// tiles: one floor + one wall instance per world cell
+const floorGeo = new RoundedBoxGeometry(0.97, FLOOR_T, 0.97, 2, 0.05);
+const wallGeo = new RoundedBoxGeometry(1.0, WALL_H, 1.0, 3, 0.1);
+const floors = new THREE.InstancedMesh(floorGeo, mats.floor, NC);
+const walls = new THREE.InstancedMesh(wallGeo, mats.wall, NC);
+floors.receiveShadow = true; walls.castShadow = true; walls.receiveShadow = true;
+floors.instanceMatrix.setUsage(THREE.DynamicDrawUsage); walls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+for (let c = 0; c < NC; c++) { floors.setColorAt(c, new THREE.Color(1, 1, 1)); }
+floors.frustumCulled = walls.frustumCulled = false;
+scene.add(floors, walls);
+
+const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), G = new THREE.Matrix4(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+function tileMatrix(x, lift, z, ang, yOff, sy) {
+  M.makeScale(1, sy, 1); M2.makeTranslation(0, yOff, 0); M.premultiply(M2);
+  M2.makeRotationX(ang); M.premultiply(M2); M2.makeTranslation(x, lift, z); M.premultiply(M2);
+  return M;
+}
+
+// safe zone
+const plate = new THREE.Mesh(new RoundedBoxGeometry(SZ.x1 - SZ.x0, FLOOR_T, SZ.z1 - SZ.z0, 3, 0.4), mats.plate);
+plate.userData.tip = 'Safe zone|Your base. It stays when the maze flips.'; plate.position.set((SZ.x0 + SZ.x1) / 2, -FLOOR_T / 2, (SZ.z0 + SZ.z1) / 2); plate.receiveShadow = true;
+const bridge = new THREE.Mesh(new RoundedBoxGeometry(3.4, FLOOR_T, 1, 2, 0.06), mats.plate);
+bridge.position.set(-1.6, -FLOOR_T / 2, 0.5); bridge.receiveShadow = true;
+scene.add(plate, bridge);
+const nest = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.8, 2.6, 3, 0.4), mats.wall);
+nest.position.set(-4.6, 0.4, 0.5); nest.userData.tip = 'Nest|Where new units hatch'; nest.castShadow = nest.receiveShadow = true; scene.add(nest);
+const nestDoor = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 32), mats.gen);
+nestDoor.position.set(-4.6, 0.83, 0.5); scene.add(nestDoor);
+const gens = [];
+const genBase = new RoundedBoxGeometry(1.6, 0.36, 1.6, 3, 0.3);
+const genCore = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+const pipGeo = new THREE.BoxGeometry(0.16, 0.12, 0.16);
+const tokenGeo = new THREE.SphereGeometry(0.13, 12, 8);
+for (let k = 0; k < 6; k++) {
+  const gx = -11.8 + (k % 2) * 3.2, gz = -4.6 + Math.floor(k / 2) * 3.4 + (k === 2 || k === 3 ? 0 : 0);
+  if (Math.abs(gz - 0.5) < 1.6) continue;
+  const g = new THREE.Group(); g.position.set(gx, 0, gz);
+  const b = new THREE.Mesh(genBase, mats.wall); b.position.y = 0.18; b.castShadow = b.receiveShadow = true;
+  const core = new THREE.Mesh(genCore, mats.gen); core.position.y = 0.62; core.castShadow = true;
+  g.add(b, core); scene.add(g);
+  const gn0 = { g, core, level: 1 + (k % 3 === 0 ? 1 : 0), t: R(), pips: [] }; gens.push(gn0); b.userData.gen = core.userData.gen = gn0;
+}
+const tokens = [];
+function genPips(gn) {
+  for (const p of gn.pips) gn.g.remove(p); gn.pips = [];
+  for (let q = 0; q < gn.level; q++) { const p = new THREE.Mesh(pipGeo, mats.gen); p.position.set(-0.5 + q * 0.28, 0.42, 0.62); gn.g.add(p); gn.pips.push(p); }
+}
+gens.forEach(genPips);
+
+// units as GPU points (one shared buffer, drawn twice: shadow then body)
+const uPos = new Float32Array(MAXU * 3), uAlpha = new Float32Array(MAXU);
+const uGeo = new THREE.BufferGeometry();
+uGeo.setAttribute('position', new THREE.BufferAttribute(uPos, 3).setUsage(THREE.DynamicDrawUsage));
+uGeo.setAttribute('alpha', new THREE.BufferAttribute(uAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+const VS = `attribute float alpha;uniform float uSize,uScale;uniform vec3 uOff;varying float vA;
+void main(){vA=alpha;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+uOff,1.);gl_PointSize=max(1.6,uSize*uScale);}`;
+const FS = `uniform vec3 uColor;uniform float uOpacity,uSoft;varying float vA;
+void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.5-uSoft,d)*vA*uOpacity;if(a<.01)discard;gl_FragColor=linearToOutputTexel(vec4(uColor,a));}`;
+function pointMat(size, off, soft, opacity) {
+  return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
+    uniforms: { uSize: { value: size }, uScale: { value: 1 }, uOff: { value: off }, uColor: { value: new THREE.Color() }, uOpacity: { value: opacity }, uSoft: { value: soft } } });
+}
+const unitMat = pointMat(0.17, new THREE.Vector3(0, 0, 0), 0.14, 0.55);
+const shadMat = pointMat(0.22, new THREE.Vector3(0.07, -0.04, 0.06), 0.3, 0.16);
+const unitPts = new THREE.Points(uGeo, unitMat), shadPts = new THREE.Points(uGeo, shadMat);
+unitPts.frustumCulled = shadPts.frustumCulled = false; shadPts.renderOrder = 1; unitPts.renderOrder = 2;
+scene.add(shadPts, unitPts);
+
+// death marks: faint dots where units fell, a live heatmap of turret kill zones
+const MK = 6000, mPos = new Float32Array(MK * 3), mAlpha = new Float32Array(MK); let mHead = 0;
+const mGeo = new THREE.BufferGeometry();
+mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3).setUsage(THREE.DynamicDrawUsage));
+mGeo.setAttribute('alpha', new THREE.BufferAttribute(mAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+const markMat = pointMat(0.16, new THREE.Vector3(), 0.2, 0.28);
+const marks = new THREE.Points(mGeo, markMat); marks.frustumCulled = false; marks.renderOrder = 0; scene.add(marks);
+function addMark(x, z) { const k = mHead++ % MK; mPos[k * 3] = x; mPos[k * 3 + 1] = 0.012; mPos[k * 3 + 2] = z; mAlpha[k] = 1; }
+
+// tracers (vertex alpha lines)
+const TR = 512, trPos = new Float32Array(TR * 6), trCol = new Float32Array(TR * 8), trLife = new Float32Array(TR); let trHead = 0;
+const trGeo = new THREE.BufferGeometry();
+trGeo.setAttribute('position', new THREE.BufferAttribute(trPos, 3).setUsage(THREE.DynamicDrawUsage));
+trGeo.setAttribute('color', new THREE.BufferAttribute(trCol, 4).setUsage(THREE.DynamicDrawUsage));
+const trMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+const tracers = new THREE.LineSegments(trGeo, trMat); tracers.frustumCulled = false; tracers.renderOrder = 3; scene.add(tracers);
+function addTracer(x0, z0, x1, z1) { const k = trHead++ % TR; trPos.set([x0, 0.55, z0, x1, 0.08, z1], k * 6); trLife[k] = 1; }
+
+// debris
+const DB = 1600, debris = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), mats.debris, DB);
+debris.castShadow = true; debris.frustumCulled = false; scene.add(debris);
+const dbs = Array.from({ length: DB }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, r: 0 })); let dbHead = 0;
+for (let k = 0; k < DB; k++) debris.setMatrixAt(k, ZERO);
+function burst(x, z, n, y0 = 0.3) {
+  for (let q = 0; q < n; q++) { const d = dbs[dbHead++ % DB]; Object.assign(d, { life: 1, x: x + (R() - .5) * .6, y: y0 + R() * .2, z: z + (R() - .5) * .6, vx: (R() - .5) * 3, vy: 2 + R() * 2.5, vz: (R() - .5) * 3, s: 0.5 + R() * 0.8, r: R() * 6 }); }
+}
+
+// pulse rings
+const pulseGeo = new THREE.RingGeometry(0.92, 1, 64); pulseGeo.rotateX(-Math.PI / 2);
+const pulses = [];
+function addPulse(x, z, r) { const m = new THREE.Mesh(pulseGeo, mats.pulse.clone()); m.position.set(x, 0.03, z); m.userData = { t: 0, r }; scene.add(m); pulses.push(m); }
+
+// turret meshes
+const tBase = new THREE.CylinderGeometry(0.36, 0.42, 0.42, 28), tHead = new THREE.CylinderGeometry(0.22, 0.22, 0.14, 24);
+const tBarrel = new THREE.BoxGeometry(0.46, 0.1, 0.1); tBarrel.translate(0.23, 0, 0);
+const tTorus = new THREE.TorusGeometry(0.25, 0.05, 8, 28); tTorus.rotateX(Math.PI / 2);
+function makeTurret(t) {
+  const g = new THREE.Group(); g.position.set(cellX(t.i), 0, cellZ(t.j));
+  const inner = new THREE.Group(); g.add(inner);
+  const b = new THREE.Mesh(tBase, mats.wall); b.position.y = 0.21; b.castShadow = b.receiveShadow = true;
+  const h = new THREE.Mesh(tHead, mats.danger); h.position.y = 0.49; h.castShadow = true;
+  inner.add(b, h);
+  const head = new THREE.Group(); head.position.y = 0.52; inner.add(head);
+  if (t.type === 'shot') { const br = new THREE.Mesh(tBarrel, mats.danger); br.castShadow = true; head.add(br); }
+  else { const tr = new THREE.Mesh(tTorus, mats.danger); tr.position.y = 0.06; head.add(tr); }
+  const rr = t.type === 'pulse' ? 2.8 : 4.6;
+  const ringGeo = new THREE.RingGeometry(rr - 0.05, rr, 72); ringGeo.rotateX(-Math.PI / 2);
+  const ring = new THREE.Mesh(ringGeo, mats.ring); ring.position.y = 0.02; g.add(ring);
+  [b, h].forEach(m => m.userData.tur = t);
+  t.g = g; t.inner = inner; t.head = head; t.ring = ring; t.r = rr;
+  scene.add(g);
+}
+function removeTurret(t) { if (t.g) { scene.remove(t.g); t.g.traverse(o => { if (o.geometry && o === t.ring) o.geometry.dispose(); }); t.g = null; } }
+
+// goal marker
+const goalGrp = new THREE.Group();
+const goalRingGeo = new THREE.RingGeometry(1.95, 2.05, 64); goalRingGeo.rotateX(-Math.PI / 2);
+const goalRing = new THREE.Mesh(goalRingGeo, mats.goal); goalRing.position.y = 0.02;
+const goalRing2 = goalRing.clone(); goalRing2.material = mats.goal.clone();
+goalGrp.add(goalRing, goalRing2); scene.add(goalGrp);
+
+// winner trail
+let trail = null, trailHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), mats.trail); trailHead.visible = false; scene.add(trailHead);
+
+/* ---------- labels ---------- */
+const labelsEl = $('#labels');
+const V = new THREE.Vector3();
+function place(el, x, y, z) {
+  V.set(x, y, z).project(camera);
+  el.style.left = ((V.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - V.y) / 2 * innerHeight) + 'px';
+}
+function floatText(txt, x, z) {
+  const d = document.createElement('div'); d.className = 'fx'; d.textContent = txt; labelsEl.appendChild(d); place(d, x, 0.8, z);
+  requestAnimationFrame(() => { d.style.transform = 'translate(-50%,-180%)'; d.style.opacity = '0'; });
+  setTimeout(() => d.remove(), 1200);
+}
+
+/* ---------- simulation state ---------- */
+let lv = null, styleKey = 'paper', viewKey = 'top', speed = 1, paused = false, cap = 12000;
+let phase = 'run', phaseT = 0, level = 0, runSeed = 1 + Math.floor(R() * 1e6);
+let stats = { dead: 0, walls: 0, inc: 0, gen: 0 };
+const px = new Float32Array(MAXU), pz = new Float32Array(MAXU), ph = new Float32Array(MAXU);
+const alive = new Uint8Array(MAXU), uVar = new Uint8Array(MAXU), uCell = new Int32Array(MAXU);
+const path = new Uint16Array(MAXU * RING), pLen = new Int32Array(MAXU);
+const vSpd = new Float32Array(NV), vWan = new Float32Array(NV), vTurn = new Float32Array(NV), vCau = new Float32Array(NV), vFit = new Float32Array(NV);
+const deadStack = []; let spawnAcc = 0, aliveN = 0;
+function initVariants() { for (let v = 0; v < NV; v++) { vSpd[v] = 1.6 + R() * 1.6; vWan[v] = 0.3 + R() * 2.2; vTurn[v] = 3 + R() * 7; vCau[v] = R(); vFit[v] = 0; } }
+function resetUnits() {
+  deadStack.length = 0; aliveN = 0;
+  for (let u = MAXU - 1; u >= 0; u--) { alive[u] = 0; uAlpha[u] = 0; if (u < cap) deadStack.push(u); }
+}
+function spawn(u) {
+  const a = Math.floor(R() * NV), b = Math.floor(R() * NV);
+  uVar[u] = vFit[a] >= vFit[b] ? a : b;
+  px[u] = -3.3 + R() * 0.3; pz[u] = 0.2 + R() * 0.6; ph[u] = (R() - .5) * .6;
+  alive[u] = 1; uAlpha[u] = 1; pLen[u] = 0; uCell[u] = -1; aliveN++;
+}
+function kill(u) {
+  alive[u] = 0; uAlpha[u] = 0; aliveN--; stats.dead++;
+  addMark(px[u], pz[u]);
+  const c = uCell[u], f = c >= 0 && distA[c] < 1e9 ? clamp(1 - distA[c] / maxDist, 0, 1) : 0, v = uVar[u];
+  vFit[v] = vFit[v] * 0.97 + f * 0.03;
+  if (u < cap) deadStack.push(u);
+}
+function evolve() {
+  stats.gen++;
+  let lo = 0, hi = 0;
+  for (let v = 1; v < NV; v++) { if (vFit[v] < vFit[lo]) lo = v; if (vFit[v] > vFit[hi]) hi = v; }
+  if (lo === hi) return;
+  const m = () => 1 + (R() - .5) * .25;
+  vSpd[lo] = clamp(vSpd[hi] * m(), 1.2, 3.8); vWan[lo] = clamp(vWan[hi] * m(), 0.1, 3); vTurn[lo] = clamp(vTurn[hi] * m(), 2, 12); vCau[lo] = clamp(vCau[hi] + (R() - .5) * .2, 0, 1);
+  vFit[lo] = vFit[hi] * 0.9;
+}
+
+const blocked = c => { const t = lv.T[c]; return t === WALL || t === TURRET || t === VOID; };
+let fieldDirty = false, fieldTimer = 0;
+const wallDirty = new Set();
+function damage(c, amt) {
+  const t = lv.T[c];
+  if (t === WALL) {
+    lv.hp[c] -= amt; wallDirty.add(c);
+    if (lv.hp[c] <= 0) {
+      lv.T[c] = FLOOR; stats.walls++; stats.inc += 1; fieldDirty = true;
+      const x = cellX(c % WW), z = cellZ((c / WW) | 0);
+      burst(x, z, 10); floors.setColorAt(c, colScar); floors.instanceColor.needsUpdate = true;
+    }
+  } else if (t === TURRET) {
+    const tt = lv.turrets.find(q => q.c === c && q.alive); if (!tt) return;
+    tt.hp -= amt;
+    if (tt.hp <= 0) {
+      tt.alive = false; lv.T[c] = FLOOR; fieldDirty = true; stats.inc += 25;
+      burst(cellX(tt.i), cellZ(tt.j), 22, 0.5); removeTurret(tt); floatText('+25', cellX(tt.i), cellZ(tt.j));
+      floors.setColorAt(c, colScar); floors.instanceColor.needsUpdate = true;
+    }
+  }
+}
+
+// spatial buckets for turret targeting
+const bCount = new Int32Array(NC + 1), bStart = new Int32Array(NC + 1), bList = new Int32Array(MAXU);
+function bucket() {
+  bCount.fill(0);
+  for (let u = 0; u < cap; u++) if (alive[u] && uCell[u] >= 0) bCount[uCell[u]]++;
+  let s = 0; for (let c = 0; c < NC; c++) { bStart[c] = s; s += bCount[c]; } bStart[NC] = s;
+  bCount.fill(0);
+  for (let u = 0; u < cap; u++) if (alive[u] && uCell[u] >= 0) { const c = uCell[u]; bList[bStart[c] + bCount[c]++] = u; }
+}
+function nearest(t) {
+  const x0 = cellX(t.i), z0 = cellZ(t.j), r = Math.ceil(t.r); let best = -1, bd = t.r * t.r;
+  for (let y = t.j - r; y <= t.j + r; y++) for (let x = t.i - r; x <= t.i + r; x++) {
+    if (x < 0 || y < 0 || x >= WW || y >= WH) continue;
+    const c = y * WW + x;
+    for (let q = bStart[c], e = q + bCount[c]; q < e; q++) { const u = bList[q]; if (!alive[u]) continue; const d = (px[u] - x0) ** 2 + (pz[u] - z0) ** 2; if (d < bd) { bd = d; best = u; } }
+  }
+  return best;
+}
+function inRadius(t, fn) {
+  const x0 = cellX(t.i), z0 = cellZ(t.j), r = Math.ceil(t.r), r2 = t.r * t.r;
+  for (let y = t.j - r; y <= t.j + r; y++) for (let x = t.i - r; x <= t.i + r; x++) {
+    if (x < 0 || y < 0 || x >= WW || y >= WH) continue;
+    const c = y * WW + x;
+    for (let q = bStart[c], e = q + bCount[c]; q < e; q++) { const u = bList[q]; if (alive[u] && (px[u] - x0) ** 2 + (pz[u] - z0) ** 2 < r2) fn(u); }
+  }
+}
+
+let winner = -1, evoT = 0;
+function simStep(dt) {
+  spawnAcc += dt * cap / 5;
+  while (spawnAcc >= 1 && deadStack.length) { spawn(deadStack.pop()); spawnAcc--; }
+  if (spawnAcc > 50) spawnAcc = 50;
+  const T = lv.T;
+  for (let u = 0; u < cap; u++) {
+    if (!alive[u]) continue;
+    const v = uVar[u];
+    let x = px[u], z = pz[u], dx, dz;
+    if (x < 0) { dx = 1; dz = (0.5 - z) * 0.8; }
+    else {
+      const c = ((z + WH / 2) | 0) * WW + (x | 0);
+      if (vCau[v] > 0.5) { dx = fbx[c]; dz = fbz[c]; } else { dx = fax[c]; dz = faz[c]; }
+    }
+    const want = Math.atan2(dz, dx);
+    let h = ph[u], df = want - h;
+    df = df - Math.PI * 2 * Math.floor((df + Math.PI) / (Math.PI * 2));
+    h += df * Math.min(1, vTurn[v] * dt) + (R() - .5) * vWan[v] * dt * 8;
+    ph[u] = h;
+    const s = vSpd[v] * dt, nx = x + Math.cos(h) * s, nz = z + Math.sin(h) * s;
+    if (nx < 0) {
+      x = Math.max(nx, -3.4); z = clamp(nz, 0.1, 0.9);
+    } else {
+      const jz = (z + WH / 2) | 0, cx = jz * WW + (nx | 0);
+      if (nx >= WW || blocked(cx)) damage(cx, dt); else x = nx;
+      const jn = (nz + WH / 2) | 0, cz = jn * WW + (x | 0);
+      if (jn < 0 || jn >= WH || blocked(cz)) { if (jn >= 0 && jn < WH) damage(cz, dt); } else z = nz;
+    }
+    px[u] = x; pz[u] = z;
+    if (x >= 0) {
+      const c = ((z + WH / 2) | 0) * WW + (x | 0);
+      if (c !== uCell[u]) {
+        uCell[u] = c;
+        const L = pLen[u], base = u * RING;
+        if (L >= 2 && path[base + (L - 2) % RING] === c) pLen[u]--;   // erase simple back-and-forth
+        else { path[base + L % RING] = c; pLen[u]++; }
+        if (T[c] === GOAL && winner < 0) winner = u;
+      }
+    }
+  }
+  bucket();
+  for (const t of lv.turrets) {
+    if (!t.alive) continue;
+    t.cd -= dt;
+    if (t.cd > 0) continue;
+    if (t.type === 'shot') {
+      const u = nearest(t);
+      if (u >= 0) { t.head.rotation.y = -Math.atan2(pz[u] - cellZ(t.j), px[u] - cellX(t.i)); addTracer(cellX(t.i), cellZ(t.j), px[u], pz[u]); kill(u); t.cd = 0.07; }
+      else t.cd = 0.05;
+    } else {
+      let n = 0; inRadius(t, () => n++);
+      if (n > 4) { inRadius(t, kill); addPulse(cellX(t.i), cellZ(t.j), t.r); t.cd = 1.3; } else t.cd = 0.2;
+    }
+  }
+  evoT += dt; if (evoT > 1.5) { evoT = 0; evolve(); }
+  fieldTimer -= dt;
+  if (fieldDirty && fieldTimer <= 0) { buildFields(lv); fieldDirty = false; fieldTimer = 0.25; }
+}
+
+/* ---------- level presentation ---------- */
+let colFloor, colScar, colGoal, colWhite = new THREE.Color(1, 1, 1);
+function cellColor(t) { return t === GOAL ? colGoal : colFloor; }
+function drawStatic() {
+  for (let c = 0; c < NC; c++) {
+    const t = lv.T[c], x = cellX(c % WW), z = cellZ((c / WW) | 0);
+    if (t === VOID) { floors.setMatrixAt(c, ZERO); walls.setMatrixAt(c, ZERO); continue; }
+    floors.setMatrixAt(c, tileMatrix(x, 0, z, 0, -FLOOR_T / 2, 1));
+    floors.setColorAt(c, cellColor(t));
+    if (t === WALL) walls.setMatrixAt(c, tileMatrix(x, 0, z, 0, WALL_H * hpScale(c) / 2, hpScale(c)));
+    else walls.setMatrixAt(c, ZERO);
+  }
+  floors.instanceMatrix.needsUpdate = walls.instanceMatrix.needsUpdate = true; floors.instanceColor.needsUpdate = true;
+}
+const hpScale = c => 0.3 + 0.7 * clamp(lv.hp[c] / WALL_HP, 0, 1);
+function placeGoal() { goalGrp.position.set(cellX(lv.gi + 1), 0, cellZ(lv.gj + 1)); }
+function mazeLabel() { $('#levels').innerHTML = LEVELS.map((_, k) => `<i class="${k === lv.L ? 'on' : k < lv.L ? 'done' : ''}"></i>`).join(''); }
+
+function startLevel(L) {
+  lv = genLevel(L, runSeed + L * 7919);
+  buildFields(lv); drawStatic(); placeGoal(); mazeLabel();
+  lv.turrets.forEach(makeTurret);
+  resetUnits(); winner = -1; mHead = 0; mAlpha.fill(0);
+}
+
+/* ---------- camera fitting ---------- */
+const camAnim = { from: null, to: null, t: 1 };
+function boundsFor(l) { return { x0: SZ.x0 - 1, x1: l.W + 1, z0: Math.min(SZ.z0, cellZ(l.j0) - 0.5) - 1, z1: Math.max(SZ.z1, cellZ(l.j0 + l.H - 1) + 0.5) + 1 }; }
+function union(a, b) { return { x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), z0: Math.min(a.z0, b.z0), z1: Math.max(a.z1, b.z1) }; }
+const viewDir = () => viewKey === 'top' ? new THREE.Vector3(0, 1, 0.0001).normalize() : new THREE.Vector3(0, 1, 0.85).normalize();
+function fitParams(bb) {
+  const cx = (bb.x0 + bb.x1) / 2, cz = (bb.z0 + bb.z1) / 2, target = new THREE.Vector3(cx, 0, cz);
+  const tmp = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 500);
+  tmp.up.set(0, 0, -1);
+  tmp.position.copy(target).addScaledVector(viewDir(), 150); tmp.lookAt(target); tmp.updateMatrixWorld();
+  let ex = 0, ey = 0; const inv = tmp.matrixWorldInverse;
+  const c0 = target.clone().applyMatrix4(inv);
+  for (const x of [bb.x0, bb.x1]) for (const z of [bb.z0, bb.z1]) { V.set(x, 0, z).applyMatrix4(inv); ex = Math.max(ex, Math.abs(V.x - c0.x)); ey = Math.max(ey, Math.abs(V.y - c0.y)); }
+  const narrow = innerWidth <= 720, aspect = innerWidth / innerHeight;
+  const padTop = (narrow ? 96 : 72) / innerHeight, padBot = (narrow ? 130 : 76) / innerHeight, padR = 0.03;
+  const availH = 1 - padTop - padBot, availW = 1 - padR - 0.03;
+  const halfH = Math.max(ey / availH, ex / (availW * aspect));
+  const zoom = 1 / halfH;
+  // shift target so content sits in the free area
+  const offY = (padBot - padTop) / 2 * 2 * halfH, offX = (padR - 0.03) / 2 * 2 * halfH * aspect;
+  const right = new THREE.Vector3().setFromMatrixColumn(tmp.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(tmp.matrixWorld, 1);
+  target.addScaledVector(up, -offY * 0.5 * 1).addScaledVector(right, offX * 0.5);
+  return { target, zoom };
+}
+function fitTo(bb, instant) {
+  const p = fitParams(bb);
+  camAnim.from = { target: controls.target.clone(), zoom: camera.zoom, dir: camera.position.clone().sub(controls.target).normalize() };
+  camAnim.to = { ...p, dir: viewDir() }; camAnim.t = instant ? 1 : 0;
+  if (instant) applyCam(1);
+}
+function applyCam(k) {
+  const a = camAnim.from, b = camAnim.to, e = ease(k);
+  controls.target.lerpVectors(a.target, b.target, e);
+  camera.zoom = a.zoom + (b.zoom - a.zoom) * e;
+  const d = a.dir.clone().lerp(b.dir, e).normalize();
+  camera.position.copy(controls.target).addScaledVector(d, 150);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(controls.target); camera.updateProjectionMatrix();
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  const a = innerWidth / innerHeight;
+  Object.assign(camera, { left: -a, right: a, top: 1, bottom: -1 }); camera.updateProjectionMatrix();
+}
+
+/* ---------- winner replay and tile flip ---------- */
+function showPhase() { }
+function winnerPath(u) {
+  const L = pLen[u], base = u * RING, n = Math.min(L, RING), cells = [];
+  for (let q = L - n; q < L; q++) cells.push(path[base + q % RING]);
+  const pts = [new THREE.Vector3(-4.6, 0.2, 0.5), new THREE.Vector3(-0.5, 0.2, 0.5)];
+  for (const c of cells) pts.push(new THREE.Vector3(cellX(c % WW), 0.2, cellZ((c / WW) | 0)));
+  return pts;
+}
+function forceWin() {
+  if (phase !== 'run') return;
+  let best = -1, bd = 1e9;
+  for (let u = 0; u < cap; u++) if (alive[u] && uCell[u] >= 0 && distA[uCell[u]] < bd) { bd = distA[uCell[u]]; best = u; }
+  if (best < 0) return;
+  // finish its route along the fast field (a shortcut for the demo button)
+  let c = uCell[best], guard = 0;
+  while (lv.T[c] !== GOAL && guard++ < 600) {
+    const i = c % WW, j = (c / WW) | 0, nx = i + Math.round(fax[c]), nz = j + Math.round(faz[c]); const n = nz * WW + nx;
+    if (n === c) break;
+    if (lv.T[n] === WALL) { lv.T[n] = FLOOR; walls.setMatrixAt(n, ZERO); walls.instanceMatrix.needsUpdate = true; burst(cellX(nx), cellZ(nz), 8); }
+    c = n; const L = pLen[best]; path[best * RING + L % RING] = c; pLen[best]++;
+  }
+  winner = best;
+}
+function beginReplay() {
+  phase = 'replay'; phaseT = 0; showPhase('One unit reached the end zone. Replaying its path.');
+  const pts = winnerPath(winner);
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const segs = Math.max(64, pts.length * 8);
+  trail = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.11, 8, false), mats.trail);
+  trail.userData = { curve, total: segs * 8 * 6 }; trail.geometry.setDrawRange(0, 0); mats.trail.opacity = 1;
+  scene.add(trail); trailHead.visible = true;
+}
+let next = null, flipDur = 0;
+const oldT = new Uint8Array(NC), oldHp = new Float32Array(NC), delay = new Float32Array(NC), flipped = new Uint8Array(NC);
+function beginFlip() {
+  phase = 'flip'; phaseT = 0;
+  const nl = (lv.L + 1) % LEVELS.length;
+  if (nl === 0) runSeed++;
+  showPhase(nl === 0 ? 'Run complete. Every tile flips back to the first maze.' : `Every tile flips over into maze ${nl + 1}.`);
+  oldT.set(lv.T); oldHp.set(lv.hp);
+  const oldTur = lv.turrets, gx = cellX(lv.gi + 1), gz = cellZ(lv.gj + 1);
+  next = genLevel(nl, runSeed + nl * 7919);
+  next.oldTur = oldTur;
+  next.turrets.forEach(t => { makeTurret(t); t.g.visible = false; });
+  let mx = 0;
+  for (let c = 0; c < NC; c++) {
+    const d = Math.hypot(cellX(c % WW) - gx, cellZ((c / WW) | 0) - gz);
+    delay[c] = d * 0.028 + R() * 0.12; if (delay[c] > mx) mx = delay[c]; flipped[c] = 0;
+  }
+  flipDur = mx + 0.75;
+  fitTo(union(boundsFor(lv), boundsFor(next)));
+  for (let u = 0; u < cap; u++) uAlpha[u] = 0;
+  uGeo.attributes.alpha.needsUpdate = true;
+  mAlpha.fill(0); mGeo.attributes.alpha.needsUpdate = true;
+}
+function flipFrame(t) {
+  const nT = next.T;
+  for (let c = 0; c < NC; c++) {
+    const a = oldT[c], b = nT[c];
+    if (a === VOID && b === VOID) continue;
+    const p = clamp((t - delay[c]) / 0.6, 0, 1), e = ease(p);
+    const x = cellX(c % WW), z = cellZ((c / WW) | 0), lift = Math.sin(e * Math.PI) * 0.7;
+    const second = e >= 0.5, s = second ? b : a, ang = second ? e * Math.PI - Math.PI : e * Math.PI;
+    if (s === VOID) { floors.setMatrixAt(c, ZERO); walls.setMatrixAt(c, ZERO); }
+    else {
+      const grow = (second && a === VOID) ? e * 2 - 1 : (!second && b === VOID) ? 1 - e * 2 : 1;
+      G.makeScale(grow, grow, grow);
+      floors.setMatrixAt(c, tileMatrix(x, lift, z, ang, -FLOOR_T / 2, 1).multiply(G));
+      if (s === WALL) { const hs = second ? 1 : 0.3 + 0.7 * clamp(oldHp[c] / WALL_HP, 0, 1); walls.setMatrixAt(c, tileMatrix(x, lift, z, ang, WALL_H * hs / 2, hs).multiply(G)); }
+      else walls.setMatrixAt(c, ZERO);
+    }
+    if (second !== !!flipped[c]) { flipped[c] = second ? 1 : 0; floors.setColorAt(c, second ? cellColor(b) : (a === FLOOR && oldHp[c] < 0 ? colScar : cellColor(a))); }
+  }
+  floors.instanceMatrix.needsUpdate = walls.instanceMatrix.needsUpdate = true; floors.instanceColor.needsUpdate = true;
+  const turretT = (tr, isNew) => {
+    if (!tr.g) return;
+    const p = clamp((t - delay[tr.c]) / 0.6, 0, 1), e = ease(p), second = e >= 0.5;
+    tr.g.visible = isNew ? second : !second;
+    tr.g.position.y = Math.sin(e * Math.PI) * 0.7;
+    tr.g.rotation.x = isNew ? e * Math.PI - Math.PI : e * Math.PI;
+  };
+  next.oldTur.forEach(tr => turretT(tr, false)); next.turrets.forEach(tr => turretT(tr, true));
+  if (trail) mats.trail.opacity = clamp(1 - t / 0.8, 0, 1);
+  const k = clamp(t / 1.2, 0, 1); goalGrp.scale.setScalar(1 - k);
+}
+function endFlip() {
+  next.oldTur.forEach(removeTurret);
+  if (trail) { scene.remove(trail); trail.geometry.dispose(); trail = null; } trailHead.visible = false;
+  lv = next; next = null;
+  buildFields(lv); drawStatic(); placeGoal(); mazeLabel(); goalGrp.scale.setScalar(1);
+  lv.turrets.forEach(t => { t.g.visible = true; t.g.rotation.x = 0; t.g.position.y = 0; });
+  resetUnits(); winner = -1; mHead = 0;
+  // the persistent safe zone gets a little richer each maze
+  const gn = gens[lv.L % gens.length]; if (lv.L > 0 && gn.level < 4) { gn.level++; genPips(gn); }
+  fitTo(boundsFor(lv));
+  phase = 'run'; showPhase('');
+}
+
+/* ---------- styles and UI ---------- */
+function applyStyle(k) {
+  styleKey = k; const s = STYLES[k];
+  scene.background = new THREE.Color(s.bg);
+  mats.floor.color.set(0xffffff); mats.wall.color.set(s.wall); mats.plate.color.set(s.plate);
+  mats.danger.color.set(s.danger); mats.ring.color.set(s.danger); mats.pulse.color.set(s.danger);
+  mats.gen.color.set(s.gen); mats.trail.color.set(s.trail); mats.goal.color.set(s.goal); mats.debris.color.set(s.wall === '#ffffff' ? '#cfd3d8' : s.wall);
+  pulses.forEach(p => p.material.color.set(s.danger)); goalRing2.material.color.set(s.goal);
+  colFloor = new THREE.Color(s.floor); colScar = new THREE.Color(s.scar); colGoal = new THREE.Color(s.goalTile);
+  unitMat.uniforms.uColor.value.set(s.unit); markMat.uniforms.uColor.value.set(k === 'night' ? s.danger : s.unit);
+  shadMat.uniforms.uColor.value.set(k === 'night' ? '#000000' : '#000000'); shadMat.uniforms.uOpacity.value = k === 'night' ? 0.5 : 0.16;
+  const tc = new THREE.Color(s.danger);
+  for (let q = 0; q < TR; q++) { trCol[q * 8] = trCol[q * 8 + 4] = tc.r; trCol[q * 8 + 1] = trCol[q * 8 + 5] = tc.g; trCol[q * 8 + 2] = trCol[q * 8 + 6] = tc.b; }
+  amb.intensity = s.amb; sun.intensity = s.sun;
+  if (lv) { if (phase === 'flip') { flipped.fill(2); } else drawStatic(); }
+  const r = document.documentElement.style; r.setProperty('--bg', s.bg);
+  for (const [a, b] of Object.entries(s.ui)) if (a !== 'scheme') r.setProperty('--' + a, b);
+  r.setProperty('--acc', s.goal); document.documentElement.style.colorScheme = s.ui.scheme;
+  segSet('#style', k); save();
+}
+function segSet(id, v) { for (const b of document.querySelectorAll(id + ' button')) b.setAttribute('aria-pressed', b.dataset.v === String(v)); }
+function setView(k) { viewKey = k; segSet('#view', k); fitTo(phase === 'flip' && next ? union(boundsFor(lv), boundsFor(next)) : boundsFor(lv)); save(); }
+function setSpeed(k) { speed = k; segSet('#speed', k); }
+function setCap(n) {
+  n = clamp(n | 0, 1000, MAXU);
+  if (n < cap) { for (let u = n; u < cap; u++) if (alive[u]) { alive[u] = 0; uAlpha[u] = 0; aliveN--; } for (let q = deadStack.length - 1; q >= 0; q--) if (deadStack[q] >= n) deadStack.splice(q, 1); }
+  else for (let u = cap; u < n; u++) if (!alive[u]) deadStack.push(u);
+  cap = n; $('#units').value = n;
+}
+function setPaused(p) { paused = p; $('#pause').setAttribute('aria-pressed', p); $('#pause').innerHTML = p ? '<svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>' : '<svg class="ic" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>'; $('#pause').dataset.tip = p ? 'Resume|Space' : 'Pause|Space'; }
+function save() { try { localStorage.setItem('dn-visual', JSON.stringify({ style: styleKey, view: viewKey })); } catch (e) { } }
+
+$('#style').onclick = e => { const v = e.target.closest("button")?.dataset.v; if (v) applyStyle(v); };
+$('#view').onclick = e => { const v = e.target.closest("button")?.dataset.v; if (v) setView(v); };
+$('#speed').onclick = e => { const v = e.target.closest("button")?.dataset.v; if (v) setSpeed(+v); };
+$('#units').oninput = e => setCap(+e.target.value);
+$('#win').onclick = forceWin;
+$('#pause').onclick = () => setPaused(!paused);
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === '1') applyStyle('paper'); else if (e.key === '2') applyStyle('night'); else if (e.key === '3') applyStyle('ink');
+  else if (e.key === 't' || e.key === 'T') setView(viewKey === 'top' ? 'tilt' : 'top');
+  else if (e.key === 'w' || e.key === 'W') forceWin();
+  else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+});
+
+// click a wall to break it
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || phase !== 'run') return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObject(walls, false);
+  let c = -1;
+  if (hits.length) c = hits[0].instanceId;
+  else { const p = new THREE.Vector3(); if (ray.ray.intersectPlane(ground, p)) { const i = Math.floor(p.x), j = Math.floor(p.z + WH / 2); if (i >= 0 && j >= 0 && i < WW && j < WH) c = j * WW + i; } }
+  if (c >= 0 && lv.T[c] === WALL) damage(c, WALL_HP + 1);
+});
+
+/* ---------- hover tooltips: words only on hover ---------- */
+const tipEl = $('#tip');
+function showTip(html, x, y) {
+  if (!html) { tipEl.style.opacity = 0; return; }
+  const [t, sub] = html.split('|'); tipEl.innerHTML = '';
+  const b = document.createElement('b'); b.textContent = t; tipEl.appendChild(b);
+  if (sub) { const sp = document.createElement('span'); sp.textContent = sub; tipEl.appendChild(sp); }
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  tipEl.style.left = clamp(x + 14, 8, innerWidth - w - 8) + 'px'; tipEl.style.top = clamp(y + 16, 8, innerHeight - h - 8) + 'px'; tipEl.style.opacity = 1;
+}
+document.addEventListener('pointerover', e => { const el = e.target.closest?.('[data-tip]'); if (el) { const r = el.getBoundingClientRect(); showTip(el.dataset.tip, r.left, r.bottom - 6); } });
+document.addEventListener('pointerout', e => { if (e.target.closest?.('[data-tip]')) showTip(''); });
+function worldTip(e) {
+  if (phase !== 'run' || !lv) return '';
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const objs = [nest, plate, bridge, walls, ...gens.map(g => g.g), ...lv.turrets.filter(t => t.g).map(t => t.inner)];
+  const hit = ray.intersectObjects(objs, true)[0];
+  const p = new THREE.Vector3(); let goal = false;
+  if (ray.ray.intersectPlane(ground, p)) { const i = Math.floor(p.x), j = Math.floor(p.z + WH / 2); goal = i >= 0 && j >= 0 && i < WW && j < WH && lv.T[j * WW + i] === GOAL; }
+  if (!hit) return goal ? 'End zone|Get one unit here to clear the maze' : '';
+  const o = hit.object;
+  if (o === walls) { const c = hit.instanceId; return lv.T[c] === WALL ? `Wall|Strength ${Math.round(100 * lv.hp[c] / WALL_HP)}%. The swarm digs through, or click to break it.` : ''; }
+  if (o.userData.tur) { const t = o.userData.tur; return (t.type === 'shot' ? 'Sentinel turret|Shoots the nearest unit in range.' : 'Pulse turret|Clears every unit inside its ring.') + ` Health ${Math.round(100 * t.hp / TURRET_HP)}%. Bounty 25.`; }
+  if (o.userData.gen) return `Generator, level ${o.userData.gen.level}|Makes energy over time. Upgrades persist.`;
+  return o.userData.tip || (o === bridge ? 'Gate|Units leave the safe zone here' : '');
+}
+let hoverEvt = null, hoverT = 0;
+canvas.addEventListener('pointermove', e => { hoverEvt = e.buttons ? null : e; if (e.buttons) showTip(''); });
+canvas.addEventListener('pointerleave', () => { hoverEvt = null; showTip(''); });
+
+/* ---------- main loop ---------- */
+let last = performance.now(), genT = 0;
+function frame(now) {
+  const rdt = Math.min((now - last) / 1000, 0.05); last = now;
+  const dt = paused ? 0 : rdt * speed;
+  if (camAnim.t < 1) { camAnim.t = Math.min(1, camAnim.t + rdt / 1.1); applyCam(camAnim.t); }
+  if (phase === 'run' && dt > 0) {
+    let left = dt; while (left > 1e-6) { const h = Math.min(left, 1 / 60); simStep(h); left -= h; if (winner >= 0) break; }
+    if (winner >= 0) beginReplay();
+  } else if (phase === 'replay') {
+    phaseT += dt;
+    const k = clamp(phaseT / 2.6, 0, 1), e = ease(k);
+    trail.geometry.setDrawRange(0, Math.floor(trail.geometry.index.count * e / 3) * 3);
+    trailHead.position.copy(trail.userData.curve.getPointAt(e)); trailHead.position.y = 0.22;
+    unitMat.uniforms.uOpacity.value = shadMat.uniforms.uOpacity.value = 0;
+    unitMat.uniforms.uOpacity.value = Math.max(0.08, 0.55 - phaseT);
+    if (phaseT > 3.6) beginFlip();
+  } else if (phase === 'flip') {
+    phaseT += dt; flipFrame(phaseT);
+    if (phaseT > flipDur) endFlip();
+  }
+  if (phase === 'run') { unitMat.uniforms.uOpacity.value = 0.55; shadMat.uniforms.uOpacity.value = styleKey === 'night' ? 0.4 : 0.1; }
+  else if (phase === 'flip') unitMat.uniforms.uOpacity.value = 0;
+
+  // units to GPU
+  for (let u = 0; u < cap; u++) { if (!alive[u]) continue; uPos[u * 3] = px[u]; uPos[u * 3 + 1] = 0.07; uPos[u * 3 + 2] = pz[u]; }
+  uGeo.setDrawRange(0, cap); uGeo.attributes.position.needsUpdate = true; uGeo.attributes.alpha.needsUpdate = true;
+  // fade marks slowly
+  if (dt > 0) for (let k = 0; k < MK; k++) if (mAlpha[k] > 0) mAlpha[k] = Math.max(0, mAlpha[k] - dt * 0.035);
+  mGeo.attributes.position.needsUpdate = true; mGeo.attributes.alpha.needsUpdate = true;
+  // damaged walls shrink
+  if (wallDirty.size && phase === 'run') {
+    for (const c of wallDirty) { const x = cellX(c % WW), z = cellZ((c / WW) | 0); if (lv.T[c] === WALL) walls.setMatrixAt(c, tileMatrix(x, Math.sin(now * 0.08 + c) * 0.01, z, 0, WALL_H * hpScale(c) / 2, hpScale(c))); else walls.setMatrixAt(c, ZERO); }
+    wallDirty.clear(); walls.instanceMatrix.needsUpdate = true;
+  }
+  // tracers
+  for (let k = 0; k < TR; k++) { if (trLife[k] > 0) trLife[k] = Math.max(0, trLife[k] - rdt * 5); trCol[k * 8 + 3] = trLife[k] * 0.9; trCol[k * 8 + 7] = trLife[k] * 0.9; }
+  trGeo.attributes.color.needsUpdate = true; trGeo.attributes.position.needsUpdate = true;
+  // debris
+  let dbAny = false;
+  for (let k = 0; k < DB; k++) {
+    const d = dbs[k]; if (d.life <= 0) continue; dbAny = true;
+    d.life -= rdt * 0.9; d.vy -= 12 * rdt; d.x += d.vx * rdt; d.y += d.vy * rdt; d.z += d.vz * rdt; d.r += rdt * 6;
+    if (d.y < 0.09) { d.y = 0.09; d.vy *= -0.3; d.vx *= 0.7; d.vz *= 0.7; }
+    const s = d.s * clamp(d.life * 2, 0, 1);
+    M.makeRotationY(d.r); M2.makeScale(s, s, s); M.multiply(M2); M.setPosition(d.x, d.y, d.z);
+    debris.setMatrixAt(k, d.life > 0 ? M : ZERO);
+  }
+  if (dbAny) debris.instanceMatrix.needsUpdate = true;
+  // pulses
+  for (let q = pulses.length - 1; q >= 0; q--) {
+    const p = pulses[q]; p.userData.t += rdt * 1.6; const t = p.userData.t;
+    p.scale.setScalar(0.2 + t * p.userData.r); p.material.opacity = 0.55 * (1 - t);
+    if (t >= 1) { scene.remove(p); p.material.dispose(); pulses.splice(q, 1); }
+  }
+  // goal breathing rings
+  const gt = (now / 1000) % 1.8 / 1.8;
+  goalRing2.scale.setScalar(0.75 + gt * 0.6); goalRing2.material.opacity = 0.7 * (1 - gt);
+  // safe zone generators
+  for (const gn of gens) {
+    gn.core.rotation.y += rdt * (0.6 + gn.level * 0.4);
+    gn.t += dt * 0.25 * gn.level;
+    if (gn.t >= 1) { gn.t = 0; const m = new THREE.Mesh(tokenGeo, mats.gen); m.position.copy(gn.g.position).setY(0.9); m.userData = { from: m.position.clone(), k: 0 }; scene.add(m); tokens.push(m); }
+  }
+  for (let q = tokens.length - 1; q >= 0; q--) {
+    const m = tokens[q]; m.userData.k += dt * 0.9; const k = Math.min(1, m.userData.k);
+    m.position.lerpVectors(m.userData.from, nest.position, ease(k)); m.position.y = 0.6 + Math.sin(k * Math.PI) * 1.2;
+    if (k >= 1) { scene.remove(m); tokens.splice(q, 1); stats.inc += 1; }
+  }
+  nestDoor.scale.setScalar(1 + Math.sin(now / 160) * 0.06);
+
+  // point size in pixels for the orthographic camera
+  const pxPerUnit = renderer.domElement.height * camera.zoom / (camera.top - camera.bottom);
+  unitMat.uniforms.uScale.value = shadMat.uniforms.uScale.value = markMat.uniforms.uScale.value = pxPerUnit;
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  // labels and stats
+  genT += rdt;
+  if (genT > 0.2) {
+    genT = 0;
+    $('#s-alive').textContent = aliveN.toLocaleString(); $('#s-dead').textContent = stats.dead.toLocaleString();
+    $('#s-walls').textContent = stats.walls.toLocaleString(); $('#s-gen').textContent = stats.gen;
+    let b = 0; for (let v = 0; v < NV; v++) b = Math.max(b, vFit[v]); $('#prog b').style.width = Math.round(b * 100) + '%';
+    $('#s-inc').textContent = stats.inc.toLocaleString();
+  }
+  if (hoverEvt && now - hoverT > 90) { hoverT = now; const t = worldTip(hoverEvt); showTip(t, hoverEvt.clientX, hoverEvt.clientY); canvas.style.cursor = t.startsWith('Wall') ? 'pointer' : 'default'; }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- boot ---------- */
+function start(data) {
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('dn-visual') || '{}'); } catch (e) { }
+  const st = data?.style || saved.style || (matchMedia('(prefers-color-scheme: dark)').matches || document.documentElement.dataset.theme === 'dark' ? 'night' : 'paper');
+  viewKey = data?.view || saved.view || 'top';
+  initVariants(); resize();
+  applyStyle(STYLES[st] ? st : 'paper');
+  startLevel(0); setPaused(false); setCap(innerWidth < 720 ? 6000 : 12000); setSpeed(1); segSet('#view', viewKey);
+  camAnim.from = { target: new THREE.Vector3(), zoom: 0.05, dir: viewDir() };
+  fitTo(boundsFor(lv), true);
+  addEventListener('resize', () => { resize(); fitTo(boundsFor(lv), true); });
+  requestAnimationFrame(t => { last = t; frame(t); });
+}
+window.claude?.hot?.snapshot?.(() => ({ style: styleKey, view: viewKey }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
