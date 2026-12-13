@@ -8,7 +8,7 @@ Code: `src/economy/` (model, safe zone, income harvest, traits), `src/ui/` (HUD)
 |---|---|---|
 | Generators | 2 energy/s per level (basic), paid every 2 s as a visible pulse | CPU, per sim second |
 | Digging | 0.02 per soft cell, 0.08 per hard cell | GPU: 8x8 reduction of (dug flag x info.B reward) to 1 texel, read back every 0.5 s |
-| Turret bounty | 150 x maze number | 64x1 turret state read back every 0.5 s; alive -> dead pays once |
+| Turret bounty | 150 x maze number (maze turrets), 6 x maze number (Architect turrets, there are hundreds; withered ones pay nothing) | 64x16 turret state read back every 0.5 s; alive -> dead pays once |
 | Maze clear | 100 x maze number, x1.5 under 60 s | sim `win` event |
 
 The sim's info texture carries the reward per wall cell in its B channel (set in `Simulation.loadMaze`).

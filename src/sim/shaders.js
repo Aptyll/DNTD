@@ -9,8 +9,9 @@
 //   unitsB  (S x S):       R version * 256 + lineage, G hp (0 = never spawned, -1 = died this tick), B best progress, A action (0 move, 1 dig, 2 blocked)
 //   genome  (3 x L):       texel 0 = genes 0-3, texel 1 = genes 4-7, texel 2 R = lineage version
 //   cdf     (L x 1):       R cumulative respawn probability
-//   turretDefs  (T x 1):   R x, G y, B type (0 sentinel, 1 pulse), A range
-//   turretState (T x 1):   R alive, G seconds since last shot, B,A target x,y
+//   turretDefs  (TW x TH): R x, G y, B type (0 sentinel, 1 pulse), A range   (slot i at (i % TW, i / TW))
+//   turretState (TW x TH): R alive, G seconds since last shot, B,A target x,y
+//   damage  (maze W x H):  R turret damage dealt to each cell this tick (scattered by DAMAGE_VERT)
 //   fitnessSum/Max (L x 1): R best progress at death (sum or max), G deaths, B units that reached the exit
 
 export const COPY_FRAG = /* glsl */ `
@@ -24,6 +25,7 @@ void main() { outColor = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
 //   kind 1 / 2 (membrane): open cell, outside spawn/exit zones, no unit standing in it -> soft / hard wall
 //   kind 4 (turret):   soft or hard wall, or an open cell outside the zones with no unit in it -> turret
 //   kind 5 (repair):   turret -> turret with the given HP
+//   kind 6 (crumble):  soft or hard wall or turret -> open ground (dug): Architect structures that withered
 // Each edit is vec4(x, y, kind, hp).
 export const MAX_CELL_EDITS = 32;
 export const EDIT_FRAG = /* glsl */ `
@@ -45,16 +47,45 @@ void main() {
     if ((kind == 1 || kind == 2) && t == 0 && texelFetch(uInfo, c, 0).g < 0.5 && texelFetch(uDeposit, c, 0).b < 0.5) w = vec4(float(kind), e.w, 0.0, 0.0);
     else if (kind == 4 && (t == 1 || t == 2 || (t == 0 && texelFetch(uInfo, c, 0).g < 0.5 && texelFetch(uDeposit, c, 0).b < 0.5))) w = vec4(4.0, e.w, 0.0, 0.0);
     else if (kind == 5 && t == 4) w.g = e.w;
+    else if (kind == 6 && (t == 1 || t == 2 || t == 4)) w = vec4(0.0, 0.0, 1.0, 0.0);
   }
   outWorld = w;
 }
 `;
 
+// World update: digging, then the maze's living tissue.
+//   Regrowth: a cell the swarm dug out grows back as soft tissue once traffic has left it
+//   (no unit on it, pheromone faded) and enough of its 8 neighbours are wall. Busy highways
+//   stay open; abandoned tunnels heal. Spawn and exit zones never grow.
+//   Events (src/enemy/events.js), inside a circle uEvent = (x, y, radius, kind) for a moment:
+//   kind 1 quake: soft and hard tissue crumble to open ground (turrets and the border hold)
+//   kind 2 bloom: ground the swarm dug out (never the original corridors, so the maze cannot be
+//   sealed shut) with some wall around it and no unit on it grows back as soft tissue
+//   Grown tissue keeps the dug flag (world.B), so the economy does not pay twice for digging it again.
 export const WORLD_FRAG = /* glsl */ `
 uniform sampler2D uWorld;
 uniform sampler2D uDeposit;
+uniform sampler2D uFields;
+uniform sampler2D uInfo;
+uniform ivec2 uSize;
 uniform float uHardFactor;
+uniform vec4 uRegrow; // chance per tick, min wall neighbours (of 8), pheromone quiet level, hp
+uniform vec4 uEvent;  // x, y, radius, kind (0 none)
+uniform float uEventChance; // per tick, per cell, while the event is active
+uniform uint uTick;
+uniform uint uSeed;
 out vec4 outWorld;
+int T(ivec2 p) {
+  if (p.x < 0 || p.y < 0 || p.x >= uSize.x || p.y >= uSize.y) return 3;
+  return int(texelFetch(uWorld, p, 0).r + 0.5);
+}
+int wallsAround(ivec2 c) {
+  int n = 0;
+  for (int dy = -1; dy <= 1; dy++)
+    for (int dx = -1; dx <= 1; dx++)
+      if ((dx != 0 || dy != 0) && T(c + ivec2(dx, dy)) != 0) n++;
+  return n;
+}
 void main() {
   ivec2 c = ivec2(gl_FragCoord.xy);
   vec4 w = texelFetch(uWorld, c, 0);
@@ -62,7 +93,21 @@ void main() {
   float dig = texelFetch(uDeposit, c, 0).g;
   if ((t == 1 || t == 2 || t == 4) && dig > 0.0) {
     w.g -= dig * (t == 1 ? 1.0 : uHardFactor);
-    if (w.g <= 0.0) w = vec4(0.0, 0.0, 1.0, 0.0);
+    if (w.g <= 0.0) { w = vec4(0.0, 0.0, 1.0, 0.0); t = 0; }
+  }
+  bool inEvent = uEvent.w > 0.5 && distance(vec2(c) + 0.5, uEvent.xy) <= uEvent.z;
+  if (inEvent && uEvent.w < 1.5 && (t == 1 || t == 2)) {
+    if (rand3(uint(c.x + c.y * uSize.x), uTick, uSeed + 77u) < uEventChance) w = vec4(0.0, 0.0, 1.0, 0.0);
+  } else if (t == 0 && dig <= 0.0) {
+    bool free = texelFetch(uDeposit, c, 0).b < 0.5 && texelFetch(uInfo, c, 0).g < 0.5;
+    if (free) {
+      float u = rand3(uint(c.x + c.y * uSize.x), uTick, uSeed + 91u);
+      if (inEvent && uEvent.w > 1.5) {
+        if (u < uEventChance && w.b > 0.5 && wallsAround(c) >= 2) w = vec4(1.0, uRegrow.w, w.b, 0.0);
+      } else if (w.b > 0.5 && u < uRegrow.x && texelFetch(uFields, c, 0).r < uRegrow.z && wallsAround(c) >= int(uRegrow.y)) {
+        w = vec4(1.0, uRegrow.w, w.b, 0.0);
+      }
+    }
   }
   outWorld = w;
 }
@@ -74,16 +119,18 @@ uniform sampler2D uTurretDefs;
 uniform sampler2D uWorld;
 uniform sampler2D uDeposit;
 uniform int uTurretCount;
+uniform int uTexW;
 uniform ivec2 uSize;
 uniform float uDt;
 uniform vec4 uSentinel; // range, period, blast radius, damage
 uniform vec4 uPulse;    // range, period, speed, width
 out vec4 outState;
 void main() {
-  int i = int(gl_FragCoord.x);
+  ivec2 tc = ivec2(gl_FragCoord.xy);
+  int i = tc.x + tc.y * uTexW;
   if (i >= uTurretCount) { outState = vec4(0.0); return; }
-  vec4 s = texelFetch(uTurretState, ivec2(i, 0), 0);
-  vec4 d = texelFetch(uTurretDefs, ivec2(i, 0), 0);
+  vec4 s = texelFetch(uTurretState, tc, 0);
+  vec4 d = texelFetch(uTurretDefs, tc, 0);
   ivec2 home = ivec2(d.xy);
   bool alive = int(texelFetch(uWorld, home, 0).r + 0.5) == 4;
   if (!alive) { outState = vec4(0.0, 1e6, d.xy + 0.5); return; }
@@ -119,18 +166,16 @@ uniform sampler2D uFields;
 uniform sampler2D uWorld;
 uniform sampler2D uDeposit;
 uniform sampler2D uInfo;
-uniform sampler2D uTurretState;
-uniform sampler2D uTurretDefs;
+uniform sampler2D uDamage;
 uniform ivec2 uSize;
-uniform int uTurretCount;
-uniform float uDt;
 uniform float uScentDecay;
 uniform float uEvaporation;
 uniform float uDiffusion;
 uniform float uThreatDecay;
-uniform vec4 uSentinel; // range, period, blast radius, damage
-uniform vec4 uPulse;    // range, period, speed, width
-uniform float uPulseDamage;
+uniform vec4 uPurge;       // x, y, radius last tick, radius now (the Architect's alarm wave; 0 = none)
+uniform float uPurgeChance; // share of cells the wave front kills as it passes
+uniform uint uTick;
+uniform uint uSeed;
 out vec4 outFields;
 
 vec4 F(ivec2 c) { return texelFetch(uFields, clamp(c, ivec2(0), uSize - 1), 0); }
@@ -160,20 +205,71 @@ void main() {
   if (t == 4) threat = 1.0;
   else if (open) threat = max(max(fl.a, fr.a), max(fd.a, fu.a)) * uThreatDecay;
 
-  float dmg = 0.0;
+  // Turret damage was scattered into uDamage this tick (DAMAGE_VERT): its cost grows with the
+  // number of turrets, not with turrets x cells.
+  float dmg = texelFetch(uDamage, c, 0).r;
   vec2 p = vec2(c) + 0.5;
-  for (int i = 0; i < uTurretCount; i++) {
-    vec4 s = texelFetch(uTurretState, ivec2(i, 0), 0);
-    if (s.r < 0.5) continue;
-    vec4 d = texelFetch(uTurretDefs, ivec2(i, 0), 0);
-    if (d.z < 0.5) {
-      if (s.g < uDt * 0.5 && distance(p, s.zw) <= uSentinel.z) dmg += uSentinel.w;
-    } else {
-      float r = s.g * uPulse.z;
-      if (r <= d.w && abs(distance(p, d.xy + 0.5) - r) < uPulse.w) dmg += uPulseDamage;
-    }
+  // Purge: the alarm wave kills on the cells its front passes this tick (walls do not stop it).
+  if (uPurge.w > uPurge.z) {
+    float pd = distance(p, uPurge.xy);
+    if (pd > uPurge.z && pd <= uPurge.w && rand3(uint(c.x + c.y * uSize.x), uTick, uSeed + 133u) < uPurgeChance) dmg += 100.0;
   }
   outFields = vec4(pher, dmg, scent, threat);
+}
+`;
+
+// Scatter: one point sprite per turret slot (gl_PointSize in cells) stamps this tick's damage
+// into the damage texture: a Sentinel's blast where it fired this tick, a Pulse's expanding ring.
+export const DAMAGE_VERT = /* glsl */ `
+uniform sampler2D uTurretState;
+uniform sampler2D uTurretDefs;
+uniform int uTexW;
+uniform ivec2 uSize;
+uniform float uDt;
+uniform vec4 uSentinel; // range, period, blast radius, damage
+uniform vec4 uPulse;    // range, period, speed, width
+uniform float uMaxPoint;
+flat out vec4 vShot; // centre x, y, radius, kind (0 blast, 1 ring)
+void main() {
+  int id = gl_VertexID;
+  ivec2 tc = ivec2(id % uTexW, id / uTexW);
+  vec4 s = texelFetch(uTurretState, tc, 0);
+  vec4 d = texelFetch(uTurretDefs, tc, 0);
+  gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+  gl_PointSize = 1.0;
+  vShot = vec4(0.0);
+  if (s.r < 0.5) return;
+  vec2 centre;
+  float extent;
+  if (d.z < 0.5) {
+    if (s.g >= uDt * 0.5) return; // fired this tick only
+    centre = s.zw;
+    vShot = vec4(centre, uSentinel.z, 0.0);
+    extent = uSentinel.z;
+  } else {
+    float r = s.g * uPulse.z;
+    if (r > d.w) return;
+    centre = d.xy + 0.5;
+    vShot = vec4(centre, r, 1.0);
+    extent = r + uPulse.w;
+  }
+  gl_PointSize = min(uMaxPoint, ceil(extent * 2.0) + 2.0);
+  gl_Position = vec4(centre / vec2(uSize) * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+export const DAMAGE_FRAG = /* glsl */ `
+flat in vec4 vShot;
+uniform vec4 uSentinel;
+uniform vec4 uPulse;
+uniform float uPulseDamage;
+out vec4 outColor;
+void main() {
+  float dist = distance(gl_FragCoord.xy, vShot.xy); // pixel centre = cell centre
+  float dmg = 0.0;
+  if (vShot.w < 0.5) { if (dist <= vShot.z) dmg = uSentinel.w; }
+  else if (abs(dist - vShot.z) < uPulse.w) dmg = uPulseDamage;
+  if (dmg <= 0.0) discard;
+  outColor = vec4(dmg, 0.0, 0.0, 0.0);
 }
 `;
 
@@ -327,6 +423,7 @@ export const DEPOSIT_VERT = /* glsl */ `
 uniform sampler2D uUnitsA;
 uniform sampler2D uUnitsB;
 uniform sampler2D uGenome;
+uniform sampler2D uInfo;
 uniform ivec2 uSize;
 uniform int uUnitSide;
 uniform int uMode;
@@ -348,7 +445,10 @@ void main() {
     int lineage = int(mod(B.x, 256.0) + 0.5);
     float lay = texelFetch(uGenome, ivec2(1, lineage), 0).w;
     cell = floor(A.xy);
-    vValue = vec4(uLay * lay, 0.0, 1.0, 0.0);
+    // No trail inside the spawn gate: thousands of fresh units there would lay the strongest
+    // trail in the maze and a flocking swarm would never leave it (seen once turrets hurt).
+    bool atGate = abs(texelFetch(uInfo, ivec2(cell), 0).g - 1.0) < 0.5;
+    vValue = vec4(atGate ? 0.0 : uLay * lay, 0.0, 1.0, 0.0);
   } else {
     if (B.w < 0.5 || B.w > 1.5) return;
     cell = floor(A.xy + vec2(cos(A.z), sin(A.z)) * uLook);

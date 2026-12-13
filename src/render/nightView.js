@@ -225,8 +225,9 @@ flat out vec4 vDef;
 flat out vec4 vState;
 void main() {
   int i = gl_InstanceID;
-  vDef = texelFetch(uDefs, ivec2(i, 0), 0);
-  vState = texelFetch(uState, ivec2(i, 0), 0);
+  ivec2 tc = ivec2(i % ${CONFIG.turrets.texWidth}, i / ${CONFIG.turrets.texWidth});
+  vDef = texelFetch(uDefs, tc, 0);
+  vState = texelFetch(uState, tc, 0);
   float R = vDef.w + 1.5;
   vLocal = position.xy * R;
   vec2 c = vDef.xy + 0.5;

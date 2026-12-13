@@ -130,10 +130,9 @@ export class Harvester {
     this.busy = true;
     const epoch = sim.mazeEpoch;
     const top = this.levels[this.levels.length - 1];
-    const T = CONFIG.turrets.maxTurrets;
     Promise.all([
       r.readRenderTargetPixelsAsync(top, 0, 0, 1, 1, this.sumBuf),
-      r.readRenderTargetPixelsAsync(sim.turretState.read, 0, 0, T, 1, this.turretBuf),
+      r.readRenderTargetPixelsAsync(sim.turretState.read, 0, 0, sim.turretTexW, sim.turretTexH, this.turretBuf),
     ])
       .then(([sum, turrets]) => {
         if (epoch !== this.sim.mazeEpoch) return;
@@ -157,7 +156,8 @@ export class Harvester {
     } else if (newCells) this.onIncome({ source: 'digging', amount: 0, cells: newCells });
 
     const m = this.sim.maze;
-    const bounty = CONFIG.economy.rewards.turretPerMaze * m.n;
+    const rw = CONFIG.economy.rewards;
+    const owner = this.sim.turretOwner;
     // All slots, including turrets the Architect (src/enemy/) grows during the maze; a slot can be
     // reused after its turret dies, so a slot that comes alive again is tracked again.
     const count = this.sim.turretCount ?? m.turrets.length;
@@ -169,6 +169,10 @@ export class Harvester {
         this.alive[i] = false;
         const x = defs ? defs[i * 4] : m.turrets[i].x;
         const y = defs ? defs[i * 4 + 1] : m.turrets[i].y;
+        // The Architect grows turrets by the hundred, so each pays a small bounty; one that
+        // withered for lack of upkeep (owner 2) pays nothing.
+        if (owner && owner[i] === 2) continue;
+        const bounty = (owner && owner[i] ? rw.architectTurretPerMaze : rw.turretPerMaze) * m.n;
         this.onIncome({ source: 'turret', amount: bounty, x: x + 0.5, y: y + 0.5, turret: i });
       } else if (aliveNow) this.alive[i] = true;
     }
