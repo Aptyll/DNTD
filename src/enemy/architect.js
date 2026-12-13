@@ -67,6 +67,12 @@ export class ArchitectBrain {
     this.attention = new Float32Array(n); // 0..1, how much the Architect is "looking" at each sector
     this.swarmProgress = 0;
     this.valueScale = 0;
+    this.front = 0; // progress of the furthest sector the swarm holds (see updateFront)
+    this.frontPeak = 0;
+    this.alarmFired = (this.cfg.alarm?.thresholds || []).map(() => false);
+    this.alarmUntil = -1; // cycle until which the last alarm is fresh
+    this.alarm = null; // the alarm raised by the latest observe(), if any
+    this.alarmAllowed = new Uint8Array(n);
 
     // Static sector features from the maze as generated (it changes as units dig; good enough).
     this.progress = new Float32Array(n);
@@ -102,6 +108,7 @@ export class ArchitectBrain {
       const dSpawn = rectDistance(cx, cy, sp);
       const dExit = rectDistance(cx, cy, ex);
       this.allowed[s] = dSpawn > spawnBuf && dExit > exitBuf ? 1 : 0;
+      this.alarmAllowed[s] = dSpawn > spawnBuf && dExit > (this.cfg.alarm?.exitBuffer ?? this.cfg.exitBuffer) * W ? 1 : 0;
     }
 
     // The maze's own turrets: tracked so kills can be split fairly and they can be upgraded.
@@ -258,6 +265,8 @@ export class ArchitectBrain {
     this.mercy = c.mercyFloor + (1 - c.mercyFloor) * clamp01((this.swarmProgress - c.mercyZero) / (c.mercyTarget - c.mercyZero));
     this.income = c.incomeBase * (1 + c.incomePerMaze * (mazeN - 1)) * this.mercy;
     this.budget += this.income * dt;
+    this.updateFront();
+    this.alarm = this.checkAlarm();
 
     const stats = {
       cycle: this.cycle,
@@ -268,10 +277,115 @@ export class ArchitectBrain {
       kills: killsTotal,
       turrets: live.filter((s) => s.owner === 'architect' && s.slot != null).length,
       walls: live.filter((s) => s.slot == null).length,
+      front: this.front,
+      alarm: this.alarm ? this.alarm.level : -1,
       weights: Object.fromEntries(ACTIONS.map((a) => [a, Array.from(this.models[a].w)])),
     };
     this.history.push(stats);
     return stats;
+  }
+
+  // ---------------------------------------------------------------- front and alarm
+
+  /** The swarm's front: progress of the furthest sector with units in it (surge memory). */
+  updateFront() {
+    const need = this.cfg.alarm?.frontPresence ?? 0.3;
+    let f = 0;
+    let at = -1;
+    for (let s = 0; s < this.heatFast.length; s++) if (this.heatFast[s] >= need && this.progress[s] > f) { f = this.progress[s]; at = s; }
+    this.front = f;
+    this.frontSector = at;
+    this.frontPeak = Math.max(this.frontPeak, f);
+  }
+
+  /** Raise an alarm when the front crosses an armed threshold; re-arm those it fell back from. */
+  checkAlarm() {
+    const a = this.cfg.alarm;
+    if (!a || !a.enabled) return null;
+    let level = -1;
+    a.thresholds.forEach((th, k) => {
+      if (this.alarmFired[k] && this.front < th - a.rearmDrop) this.alarmFired[k] = false;
+      if (!this.alarmFired[k] && this.front >= th) {
+        this.alarmFired[k] = true;
+        level = k;
+      }
+    });
+    if (level < 0) return null;
+    const mazeN = this.maze.n || 1;
+    const grant = a.grant.base + a.grant.perMaze * (mazeN - 1);
+    this.budget += grant;
+    this.alarmUntil = this.cycle + a.cycles;
+    return { level, front: this.front, grant, cycle: this.cycle };
+  }
+
+  alarmFresh() {
+    return this.cycle <= this.alarmUntil;
+  }
+
+  /**
+   * Emergency orders for a fresh alarm: membranes and sentinels in the sectors just ahead of the
+   * front, closest to it first. A scripted reflex, not learned (they report no samples).
+   */
+  planAlarm(lim, myTurrets, myWalls) {
+    const a = this.cfg.alarm;
+    const G = this.G;
+    const n = G * G;
+    const lo = this.front + a.ahead[0];
+    const hi = this.front + a.ahead[1];
+    const target = this.front + (a.ahead[0] + a.ahead[1]) * 0.35;
+    const pendingSectors = new Set((this.pending || []).map((o) => o.sector));
+    const turretSectors = this.structures.filter((st) => st.alive && st.slot != null).map((st) => st.sector);
+    const near = (s) => {
+      // Units in and around the sector: emergency builds go where the swarm is about to arrive.
+      const sx = s % G;
+      const sy = Math.floor(s / G);
+      let h = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = sx + dx;
+        const y = sy + dy;
+        if (x >= 0 && y >= 0 && x < G && y < G) h += this.heatFast[y * G + x];
+      }
+      return h;
+    };
+    const sites = [];
+    let maxNear = 1e-6;
+    for (let s = 0; s < n; s++) {
+      if (!this.alarmAllowed[s] || !this.openFrac[s] || pendingSectors.has(s)) continue;
+      const p = this.progress[s];
+      if (p < lo || p > hi) continue;
+      const h = near(s);
+      if (h <= 0) continue;
+      maxNear = Math.max(maxNear, h);
+      sites.push({ s, p, h });
+    }
+    for (const x of sites) x.score = -Math.abs(x.p - target) * 4 + Math.sqrt(x.h / maxNear);
+    sites.sort((x, y) => y.score - x.score);
+    const orders = [];
+    let turretsLeft = lim.turrets - myTurrets.length;
+    let wallsLeft = lim.walls - myWalls.length;
+    let slotsLeft = this.slots.filter((x) => x === null).length;
+    let budget = this.budget;
+    for (const site of sites) {
+      if (orders.length >= a.builds) break;
+      const sx = site.s % G;
+      const sy = Math.floor(site.s / G);
+      const spaced = turretSectors.every((t) => Math.max(Math.abs((t % G) - sx), Math.abs(Math.floor(t / G) - sy)) >= this.cfg.turretSpacing);
+      // Membranes first (they stop the surge), a sentinel behind every other one.
+      const wantTurret = orders.length % 2 === 1 && spaced && turretsLeft > 0 && slotsLeft > 0;
+      const action = wantTurret ? 'sentinel' : wallsLeft > 0 ? 'wall' : spaced && turretsLeft > 0 && slotsLeft > 0 ? 'sentinel' : null;
+      if (!action) continue;
+      const cost = this.cfg.cost[action];
+      if (cost > budget) break;
+      budget -= cost;
+      if (action === 'wall') wallsLeft--;
+      else {
+        turretsLeft--;
+        slotsLeft--;
+        turretSectors.push(site.s);
+      }
+      orders.push({ action, sector: site.s, x: null, score: site.score, cost, emergency: true, wallCells: this.cfg.wallCells * 2 });
+    }
+    return orders;
   }
 
   // ---------------------------------------------------------------- features and plan
@@ -306,9 +420,10 @@ export class ArchitectBrain {
   limits() {
     const n = this.maze.n || 1;
     const c = this.cfg;
+    const fresh = c.alarm && c.alarm.enabled && this.alarmFresh && this.alarmFresh();
     return {
-      turrets: c.maxTurrets.base + c.maxTurrets.perMaze * (n - 1),
-      walls: c.maxWalls.base + c.maxWalls.perMaze * (n - 1),
+      turrets: c.maxTurrets.base + c.maxTurrets.perMaze * (n - 1) + (fresh ? c.alarm.extraTurrets : 0),
+      walls: c.maxWalls.base + c.maxWalls.perMaze * (n - 1) + (fresh ? c.alarm.extraWalls : 0),
     };
   }
 
@@ -330,6 +445,11 @@ export class ArchitectBrain {
     const turretSectors = live.filter((st) => st.slot != null).map((st) => st.sector);
     const wallSectors = new Set(myWalls.map((st) => st.sector));
     const pendingSectors = new Set((this.pending || []).map((o) => o.sector));
+
+    // A fresh alarm spends its grant on emergency builds first.
+    const emergency = this.alarm && this.policy !== 'none' ? this.planAlarm(lim, myTurrets, myWalls) : [];
+    this.alarm = null;
+    for (const o of emergency) pendingSectors.add(o.sector);
 
     const candidates = [];
     this.attention.fill(0);
@@ -371,14 +491,15 @@ export class ArchitectBrain {
     }
 
     candidates.sort((a, b) => b.score - a.score);
-    const orders = [];
-    const used = new Set();
-    let budget = this.budget;
-    let turretsLeft = lim.turrets - myTurrets.length;
-    let wallsLeft = lim.walls - myWalls.length;
-    let slotsLeft = this.slots.filter((x) => x === null).length;
+    const orders = [...emergency];
+    const used = new Set(emergency.map((o) => o.sector));
+    let budget = this.budget - emergency.reduce((s, o) => s + o.cost, 0);
+    let turretsLeft = lim.turrets - myTurrets.length - emergency.filter((o) => o.action !== 'wall').length;
+    let wallsLeft = lim.walls - myWalls.length - emergency.filter((o) => o.action === 'wall').length;
+    let slotsLeft = this.slots.filter((x) => x === null).length - emergency.filter((o) => o.action !== 'wall').length;
+    const maxOrders = c.maxBuildsPerCycle + emergency.length;
     for (const cand of candidates) {
-      if (orders.length >= c.maxBuildsPerCycle) break;
+      if (orders.length >= maxOrders) break;
       if (used.has(cand.sector)) continue;
       const isTurret = cand.action === 'sentinel' || cand.action === 'pulse';
       if (isTurret && (turretsLeft <= 0 || slotsLeft <= 0)) continue;
@@ -454,7 +575,8 @@ export class ArchitectBrain {
       const chosen = [];
       const seen = new Set([best[1] * W + best[0]]);
       let frontier = [best];
-      while (frontier.length && chosen.length < this.cfg.wallCells) {
+      const want = order.wallCells || this.cfg.wallCells;
+      while (frontier.length && chosen.length < want) {
         // Prefer cells with more wall around them, so the membrane spans the corridor.
         frontier.sort((a, b) => countOpenWithin(a[0], a[1], 1) - countOpenWithin(b[0], b[1], 1));
         const [x, y] = frontier.shift();
@@ -525,6 +647,7 @@ export class ArchitectBrain {
       type: site.turret ? site.turret.type : null,
       features: order.x,
       cost: order.cost,
+      emergency: !!order.emergency,
     });
   }
 
@@ -532,6 +655,24 @@ export class ArchitectBrain {
   land(st) {
     st.landed = true;
     st.landedCycle = this.cycle;
+    st.landedTime = this.time;
+  }
+
+  /**
+   * Membranes past their lifetime: marked dead and returned, so the GPU side can crumble their
+   * cells. The learner already got its samples from them (lifetime > samplesPerBuild cycles).
+   */
+  expire() {
+    const out = [];
+    for (const st of this.structures) {
+      if (!st.alive || !st.landed || st.slot != null || st.owner !== 'architect') continue;
+      const life = st.emergency ? this.cfg.alarm.wallLifetime : this.cfg.wallLifetime;
+      if (life > 0 && this.time - st.landedTime >= life) {
+        st.alive = false;
+        out.push(st);
+      }
+    }
+    return out;
   }
 
   /** Cells whose type the GPU should report next cycle (membrane cells). */

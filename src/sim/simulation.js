@@ -73,10 +73,19 @@ export class Simulation {
       uEdits: { value: Array.from({ length: MAX_CELL_EDITS }, () => new THREE.Vector4()) },
       uEditCount: { value: 0 },
     });
+    const rg = CONFIG.regrowth;
     this.worldPass = new FullscreenPass(WORLD_FRAG, {
       uWorld: { value: null },
       uDeposit: { value: null },
+      uFields: { value: null },
+      uInfo: { value: null },
+      uSize: { value: size },
       uHardFactor: { value: CONFIG.units.hardDigFactor },
+      uRegrow: { value: new THREE.Vector4(rg.enabled ? rg.chance : 0, rg.minWalls, rg.quietPheromone, CONFIG.maze.hp.soft) },
+      uEvent: { value: new THREE.Vector4() },
+      uEventChance: { value: 0 },
+      uTick: { value: 0 },
+      uSeed: { value: seed >>> 0 },
     });
     this.turretPass = new FullscreenPass(TURRET_FRAG, {
       uTurretState: { value: null },
@@ -108,6 +117,10 @@ export class Simulation {
       uSentinel: { value: sentinel },
       uPulse: { value: pulse },
       uPulseDamage: { value: p.damage },
+      uPurge: { value: new THREE.Vector4() },
+      uPurgeChance: { value: 0 },
+      uTick: { value: 0 },
+      uSeed: { value: seed >>> 0 },
     });
     const u = CONFIG.units;
     this.unitsPass = new FullscreenPass(UNITS_FRAG, {
@@ -261,11 +274,11 @@ export class Simulation {
 
   /**
    * Change cells of the live world (see EDIT_FRAG for the rules each edit must pass on the GPU).
-   * @param {{x:number, y:number, kind:'wall'|'hardwall'|'turret'|'repair', hp:number}[]} edits
+   * @param {{x:number, y:number, kind:'wall'|'hardwall'|'turret'|'repair'|'crumble', hp:number}[]} edits
    */
   applyCellEdits(edits) {
     if (!edits.length || !this.maze) return;
-    const KIND = { wall: 1, hardwall: 2, turret: 4, repair: 5 };
+    const KIND = { wall: 1, hardwall: 2, turret: 4, repair: 5, crumble: 6 };
     const r = this.renderer;
     const prevTarget = r.getRenderTarget();
     const prevAutoClear = r.autoClear;
@@ -300,6 +313,36 @@ export class Simulation {
     }
   }
 
+  /**
+   * A maze event for the next ticks (src/enemy/events.js): kind 'quake' crumbles tissue,
+   * 'bloom' grows it, inside a circle. Pass null to end it.
+   */
+  setEvent(ev) {
+    const u = this.worldPass.uniforms;
+    if (!ev) {
+      u.uEvent.value.set(0, 0, 0, 0);
+      u.uEventChance.value = 0;
+      return;
+    }
+    u.uEvent.value.set(ev.x, ev.y, ev.radius, ev.kind === 'quake' ? 1 : 2);
+    u.uEventChance.value = ev.chance;
+  }
+
+  /**
+   * The Architect's purge wave for this tick: units on cells between radius r0 and r1 around
+   * (x, y) die with the given chance per cell. Pass null to stop.
+   */
+  setPurge(w) {
+    const u = this.fieldsPass.uniforms;
+    if (!w) {
+      u.uPurge.value.set(0, 0, 0, 0);
+      u.uPurgeChance.value = 0;
+      return;
+    }
+    u.uPurge.value.set(w.x, w.y, w.r0, w.r1);
+    u.uPurgeChance.value = w.chance;
+  }
+
   copy(srcTexture, target) {
     this.copyPass.uniforms.uSrc.value = srcTexture;
     this.copyPass.render(this.renderer, this.camera, target);
@@ -326,6 +369,9 @@ export class Simulation {
     pu = this.worldPass.uniforms;
     pu.uWorld.value = this.world.read.texture;
     pu.uDeposit.value = this.deposit.texture;
+    pu.uFields.value = this.fields.read.texture;
+    pu.uInfo.value = this.infoTex;
+    pu.uTick.value = this.tick >>> 0;
     this.worldPass.render(r, this.camera, this.world.write);
     this.world.swap();
 
@@ -337,6 +383,7 @@ export class Simulation {
     pu.uInfo.value = this.infoTex;
     pu.uTurretState.value = this.turretState.read.texture;
     pu.uTurretDefs.value = this.turretDefsTex;
+    pu.uTick.value = this.tick >>> 0;
     this.fieldsPass.render(r, this.camera, this.fields.write);
     this.fields.swap();
 

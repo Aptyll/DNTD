@@ -95,25 +95,52 @@ export const CONFIG = {
     explorationFloor: 0.15, // share of respawns spread uniformly across lineages
   },
 
+  // Living tissue (WORLD_FRAG): tunnels the swarm dug grow back as soft tissue once traffic has
+  // left them. Undoes the "dig everything flat" march, so routes must be held, not just opened.
+  regrowth: {
+    enabled: true,
+    chance: 0.01, // per tick per eligible cell (about 3 s on average at 30 ticks/s)
+    minWalls: 3, // of 8 neighbours that must be wall (tunnels and edges heal, open plains do not)
+    quietPheromone: 0.3, // cells with more pheromone than this count as a used road and stay open
+  },
+
+  // Maze events (src/enemy/events.js): moments that swing the fight one way or the other.
+  // Telegraphed, then active for a moment inside a circle. Which event comes is weighted by
+  // how the fight is going: a stalled swarm is more likely to get a quake, a surging one a bloom.
+  events: {
+    enabled: true,
+    firstSeconds: 14, // first event this long after a maze starts
+    gapSeconds: [16, 28], // random gap between events
+    telegraphSeconds: 2.0,
+    activeSeconds: 1.2,
+    radius: { base: 7, perWidth: 0.035 }, // cells: base + perWidth * maze width
+    quakeChance: 0.12, // per tick per tissue cell inside the circle while active
+    bloomChance: 0.1, // per tick per open cell inside the circle while active
+    stallSeconds: 12, // front flat (within 0.04) this long counts as stalled
+  },
+
   // The Architect: the maze-side AI that grows turrets and membranes in reaction to the swarm
   // (src/enemy/, docs/ENEMY.md). First guesses, tuned against the learning test.
   architect: {
     enabled: true,
     learn: true, // false = same budget and rules, but sites picked at random (control group)
     sectors: 32, // the maze is watched as a sectors x sectors heat grid
-    cycleSeconds: 3, // observe, credit, learn and plan this often (sim seconds)
+    cycleSeconds: 2.5, // observe, credit, learn and plan this often (sim seconds)
     telegraphSeconds: 1.5, // a build is visible as a seed this long before it becomes real
     // Budget ("matter"). Income per second = base * (1 + perMaze * (maze - 1)) * mercy multiplier.
-    startBudget: 6,
-    incomeBase: 1.0,
+    startBudget: 8,
+    incomeBase: 1.4,
     incomePerMaze: 0.35,
     cost: { sentinel: 5, pulse: 6, wall: 1.5, upgrade: 4 },
     wallCells: 5, // open cells filled by one membrane (diggable)
     wallHard: true, // membranes are hard tissue (dug 4x slower); soft membranes vanish in seconds under a crowd
     wallHp: 8,
-    maxBuildsPerCycle: 2,
-    maxTurrets: { base: 3, perMaze: 2 }, // architect turrets alive on maze n: base + perMaze * (n - 1)
-    maxWalls: { base: 6, perMaze: 3 }, // membranes alive
+    // Membranes wither after this many seconds (they crumble to open ground), so the Architect's
+    // walls come and go instead of piling up until the swarm suffocates. Emergency ones go faster.
+    wallLifetime: 30,
+    maxBuildsPerCycle: 3,
+    maxTurrets: { base: 4, perMaze: 2 }, // architect turrets alive on maze n: base + perMaze * (n - 1)
+    maxWalls: { base: 8, perMaze: 3 }, // membranes alive
     maxUpgrade: 2, // upgrade levels per turret, each +rangeGain range and an HP refill
     rangeGain: 0.25,
     // Fairness: no building this close to the spawn gate or the exit (fraction of maze width).
@@ -141,6 +168,29 @@ export const CONFIG = {
       wall: { heat: 0.6, choke: 0.2 },
     },
     wallKillShare: 0.1, // share of the kills in its sector a membrane is credited with (it holds units in place)
+    // Alarm: when the swarm's front (furthest sector with units in it) crosses a threshold, the
+    // Architect panics: an instant budget grant and scripted emergency builds just ahead of the
+    // front, allowed closer to the exit, with a shorter telegraph. A threshold re-arms once the
+    // front falls back below it by rearmDrop, so every new surge meets a new defence.
+    alarm: {
+      enabled: true,
+      thresholds: [0.6, 0.75, 0.88],
+      rearmDrop: 0.12,
+      grant: { base: 10, perMaze: 4 }, // matter added per alarm: base + perMaze * (maze - 1)
+      builds: 4, // emergency orders per alarm (membranes and sentinels ahead of the front)
+      extraTurrets: 2, // caps rise by this much while an alarm is fresh
+      extraWalls: 4,
+      cycles: 4, // how many cycles an alarm stays fresh
+      ahead: [0.0, 0.18], // progress window ahead of the front where emergency builds go
+      exitBuffer: 0.035, // emergency builds may go this close to the exit (fraction of width)
+      telegraphSeconds: 0.8,
+      wallLifetime: 15, // emergency membranes are panic builds
+      frontPresence: 0.3, // units present (slow-ish mean) for a sector to count as reached
+      // Purge: each alarm also sends a wave out from the exit that sweeps up to just past the
+      // front. Cells its front passes kill their units with this chance, which shrinks with every
+      // purge on the same maze (the maze tires), so a persistent swarm always gets through.
+      purge: { chance: 0.85, decay: 0.7, seconds: 1.3, margin: 6 },
+    },
   },
 
   // How often (ticks) the CPU checks the GPU for a unit at the exit.

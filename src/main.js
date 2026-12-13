@@ -13,6 +13,9 @@
 //   architect=learn  the maze-side AI: learn | heat (greedy, no learning) | random | off
 //   view=night|debug which view starts (V toggles)
 //   quality=auto|mobile|high  auto picks 'mobile' on phones and tablets (src/render/quality.js)
+//   events=1         0 turns maze events (quakes, blooms) off; they also need the Architect on
+//   regrow=1         0 stops dug tunnels growing back (regrow.chance, regrow.minWalls, regrow.quietPheromone tune it)
+//   alarm=1          0 turns the Architect's alarm (emergency builds near the exit) off
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -28,6 +31,7 @@ import { installRun } from './run/install.js';
 import { Architect } from './enemy/architectGpu.js';
 import { ACTIONS, FEATURES } from './enemy/architect.js';
 import { ArchitectView } from './enemy/architectView.js';
+import { MazeEvents } from './enemy/events.js';
 import { installEconomy } from './economy/index.js';
 
 const params = new URLSearchParams(location.search);
@@ -43,7 +47,11 @@ const opts = {
   advance: num('advance', 1) !== 0,
   architect: params.get('architect') || (CONFIG.architect.enabled ? (CONFIG.architect.learn ? 'learn' : 'random') : 'off'),
   view: params.get('view') || 'night',
+  events: num('events', CONFIG.events.enabled ? 1 : 0) !== 0,
 };
+if (params.has('regrow')) CONFIG.regrowth.enabled = num('regrow', 1) !== 0;
+for (const k of ['chance', 'minWalls', 'quietPheromone']) if (params.has('regrow.' + k)) CONFIG.regrowth[k] = num('regrow.' + k, 0);
+if (params.has('alarm')) CONFIG.architect.alarm.enabled = num('alarm', 1) !== 0;
 opts.run = num('run', 1) !== 0 && opts.advance;
 if (params.has('scent')) CONFIG.fields.exitScentRange = num('scent', CONFIG.fields.exitScentRange);
 
@@ -70,8 +78,10 @@ const sim = new Simulation(renderer, { unitSide, evolution, caps, seed: opts.see
 sim.setActiveUnits(opts.units);
 const architect = new Architect(sim, { seed: opts.seed, policy: opts.architect === 'off' ? 'learn' : opts.architect });
 architect.enabled = opts.architect !== 'off';
+const mazeEvents = new MazeEvents(sim, architect, { seed: opts.seed });
+mazeEvents.enabled = opts.events && architect.enabled;
 const view = new Views(renderer, sim, { mode: opts.view });
-const architectView = new ArchitectView(renderer, architect);
+const architectView = new ArchitectView(renderer, architect, mazeEvents);
 const controls = new CameraControls(canvas);
 const eco = installEconomy({ renderer, sim, canvas, getCamera: () => controls.camera });
 controls.insets = () => eco.hud.insets(); // frame the maze in the space the HUD leaves free
@@ -89,6 +99,7 @@ const state = {
   wins: [],
   rounds: [],
   architect: [], // per-cycle Architect stats
+  events: [], // alarms and maze events: { kind, tick, maze, ... }
   frameMs: 16,
   stepMs: 0,
   genMs: 0,
@@ -121,8 +132,10 @@ sim.on('breed', (s) => {
 });
 
 architect.on('cycle', (s) => {
-  state.architect.push({ cycle: s.cycle, tick: sim.tick, maze: sim.maze.n, budget: s.budget, mercy: s.mercy, kills: s.kills, turrets: s.turrets, walls: s.walls, orders: s.orders });
+  state.architect.push({ cycle: s.cycle, tick: sim.tick, maze: sim.maze.n, budget: s.budget, mercy: s.mercy, kills: s.kills, turrets: s.turrets, walls: s.walls, orders: s.orders, front: s.front });
 });
+architect.on('alarm', (a) => state.events.push({ kind: 'alarm', tick: a.tick, maze: a.maze, level: a.level, front: a.front }));
+mazeEvents.on('start', (e) => state.events.push({ kind: e.kind, tick: sim.tick, maze: e.maze, x: e.x, y: e.y, stalled: e.stalled, surging: e.surging }));
 
 loadMaze(opts.maze);
 const runLoop = opts.run ? installRun({ sim, evolution, loadMaze, baseUnits: opts.units, views: view }) : null;
@@ -263,5 +276,5 @@ function bar(t) {
 }
 
 // Exposed for headless tests and console poking.
-window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, architect, views: view, controls, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco, quality };
+window.DNTD = { sim, evolution, state, opts, caps, CONFIG, loadMaze, architect, mazeEvents, views: view, controls, run: runLoop?.run, meta: runLoop?.meta, economy: eco.economy, eco, quality };
 requestAnimationFrame(frame);

@@ -6,6 +6,7 @@
 //   architect.on('intent', (b) => ...)  // a build was decided; it lands in telegraphSeconds
 //   architect.on('build', (b) => ...)   // a build landed
 //   architect.on('cycle', (stats) => ...)
+//   architect.on('alarm', (a) => ...)   // the swarm's front crossed a threshold: emergency builds follow
 //
 // It hooks itself to sim 'tick' and 'maze' events; nothing else needs to call it.
 
@@ -79,7 +80,7 @@ export class Architect {
     this.cfg = config;
     this.enabled = config.enabled;
     this.brain = new ArchitectBrain({ seed, policy: policy || (config.learn ? 'learn' : 'random'), config });
-    this.listeners = { intent: [], build: [], cycle: [] };
+    this.listeners = { intent: [], build: [], cycle: [], alarm: [], wither: [] };
     this.pending = []; // decided builds waiting out their telegraph
     this.busy = false;
     this.epoch = 0;
@@ -125,6 +126,9 @@ export class Architect {
     this.brain.pending = this.pending;
     this.busy = false;
     this.swarmProgress = 0;
+    this.purge = null;
+    this.purges = 0;
+    this.sim.setPurge(null);
     this.brain.startMaze(maze);
     this.heatPass.uniforms.uSectorSize.value = maze.width / this.G;
     this.lastCycleTick = this.sim.tick;
@@ -143,10 +147,27 @@ export class Architect {
     this.heatPass.geometry.setDrawRange(0, sim.activeUnits);
     this.heatPass.render(r, this.camera, this.heatTarget);
 
+    // The purge wave, if one is rolling.
+    if (this.purge) {
+      const p = this.purge;
+      const t = Math.min(1, (tick - p.startTick) / Math.max(1, p.endTick - p.startTick));
+      const r1 = p.radius * t;
+      if (t >= 1 || tick > p.endTick) {
+        this.purge = null;
+        sim.setPurge(null);
+      } else {
+        sim.setPurge({ x: p.x, y: p.y, r0: p.lastR, r1, chance: p.chance });
+        p.lastR = r1;
+      }
+    }
+
     // Land builds whose telegraph has run out.
-    if (this.pending.length && this.pending[0].landTick <= tick) {
+    // (Emergency builds have a shorter telegraph, so pending is not sorted by landTick.)
+    if (this.pending.some((b) => b.landTick <= tick)) {
       const due = this.pending.filter((b) => b.landTick <= tick);
-      this.pending.splice(0, due.length);
+      const rest = this.pending.filter((b) => b.landTick > tick);
+      this.pending.length = 0;
+      this.pending.push(...rest);
       for (const b of due) {
         if (b.site.turret) sim.setTurret(b.site.slot, b.site.turret);
       }
@@ -197,6 +218,14 @@ export class Architect {
       const cellTypes = new Map();
       probes.forEach((i, k) => cellTypes.set(i, Math.round(probeBuf[k * 4])));
       const stats = brain.observe({ heat, dt, turretAlive, cellTypes, swarmProgress: this.swarmProgress });
+      if (brain.alarm) this.emit('alarm', { ...brain.alarm, tick: sim.tick, maze: sim.maze.n, exit: sim.maze.exit, purge: this.startPurge() });
+
+      // Withered membranes crumble.
+      const gone = brain.expire();
+      if (gone.length) {
+        sim.applyCellEdits(gone.flatMap((st) => st.cells.map((i) => ({ x: i % W, y: Math.floor(i / W), kind: 'crumble', hp: 0 }))));
+        this.emit('wither', gone);
+      }
 
       // 2. Plan, then resolve each order against the current world around its sector.
       const orders = brain.plan();
@@ -216,7 +245,8 @@ export class Architect {
           structure,
           sector: order.sector,
           decidedTick: sim.tick,
-          landTick: sim.tick + Math.round(this.cfg.telegraphSeconds * CONFIG.ticksPerSecond),
+          emergency: !!order.emergency,
+          landTick: sim.tick + Math.round((order.emergency ? this.cfg.alarm.telegraphSeconds : this.cfg.telegraphSeconds) * CONFIG.ticksPerSecond),
         };
         this.pending.push(build);
         this.emit('intent', build);
@@ -226,6 +256,25 @@ export class Architect {
     } finally {
       if (epoch === this.epoch) this.busy = false;
     }
+  }
+
+  /** Send a purge wave from the exit to just past the swarm's front (see CONFIG.architect.alarm.purge). */
+  startPurge() {
+    const pc = this.cfg.alarm.purge;
+    const brain = this.brain;
+    const maze = this.sim.maze;
+    if (!pc || brain.frontSector < 0) return null;
+    const ex = maze.exit;
+    const x = (ex.x0 + ex.x1) / 2;
+    const y = (ex.y0 + ex.y1) / 2;
+    const G = brain.G;
+    const fx = ((brain.frontSector % G) + 0.5) * brain.ss;
+    const fy = (Math.floor(brain.frontSector / G) + 0.5) * brain.ss;
+    const radius = Math.hypot(fx - x, fy - y) + brain.ss + pc.margin;
+    const tps = CONFIG.ticksPerSecond;
+    const chance = pc.chance * Math.pow(pc.decay, this.purges++);
+    this.purge = { x, y, radius, chance, lastR: 0, startTick: this.sim.tick, endTick: this.sim.tick + Math.round(pc.seconds * tps) };
+    return this.purge;
   }
 
   /** Learned state for persistence between runs (meta progression can store this). */
