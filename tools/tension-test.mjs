@@ -79,7 +79,7 @@ async function run(seed) {
       wins: d.state.wins,
       events: d.state.events || [],
       front: window.__front,
-      architect: d.state.architect.map((a) => ({ tick: a.tick, maze: a.maze, turrets: a.turrets, walls: a.walls, orders: a.orders })),
+      architect: d.state.architect.map((a) => ({ tick: a.tick, maze: a.maze, turrets: a.turrets, walls: a.walls, orders: a.orders, front: a.front, pace: a.pace, mercy: a.mercy, budget: a.budget, kills: a.kills })),
     };
   });
   await browser.close();

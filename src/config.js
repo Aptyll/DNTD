@@ -76,7 +76,8 @@ export const CONFIG = {
   },
 
   turrets: {
-    maxTurrets: 64, // size of the turret state texture
+    maxTurrets: 1024, // turret slots (state texture is texWidth x maxTurrets / texWidth)
+    texWidth: 64,
     sentinel: { range: 10, period: 1.0, blastRadius: 1.6, damage: 1.0 },
     pulse: { range: 9, period: 3.0, speed: 6.0, width: 0.8, damage: 0.12 },
   },
@@ -100,7 +101,7 @@ export const CONFIG = {
   regrowth: {
     enabled: true,
     chance: 0.01, // per tick per eligible cell (about 3 s on average at 30 ticks/s)
-    minWalls: 3, // of 8 neighbours that must be wall (tunnels and edges heal, open plains do not)
+    minWalls: 4, // of 8 neighbours that must be wall (tunnels and edges heal, open plains do not)
     quietPheromone: 0.3, // cells with more pheromone than this count as a used road and stay open
   },
 
@@ -115,7 +116,7 @@ export const CONFIG = {
     activeSeconds: 1.2,
     radius: { base: 7, perWidth: 0.035 }, // cells: base + perWidth * maze width
     quakeChance: 0.12, // per tick per tissue cell inside the circle while active
-    bloomChance: 0.1, // per tick per open cell inside the circle while active
+    bloomChance: 0.1, // per tick per dug-out cell inside the circle while active
     stallSeconds: 12, // front flat (within 0.04) this long counts as stalled
   },
 
@@ -128,29 +129,54 @@ export const CONFIG = {
     cycleSeconds: 2.5, // observe, credit, learn and plan this often (sim seconds)
     telegraphSeconds: 1.5, // a build is visible as a seed this long before it becomes real
     // Budget ("matter"). Income per second = base * (1 + perMaze * (maze - 1)) * mercy multiplier.
-    startBudget: 8,
-    incomeBase: 1.4,
-    incomePerMaze: 0.35,
-    cost: { sentinel: 5, pulse: 6, wall: 1.5, upgrade: 4 },
+    startBudget: 15,
+    incomeBase: 3,
+    incomePerMaze: 0.5,
+    cost: { sentinel: 1, pulse: 1.2, wall: 1.5, upgrade: 2 },
     wallCells: 5, // open cells filled by one membrane (diggable)
     wallHard: true, // membranes are hard tissue (dug 4x slower); soft membranes vanish in seconds under a crowd
     wallHp: 8,
     // Membranes wither after this many seconds (they crumble to open ground), so the Architect's
     // walls come and go instead of piling up until the swarm suffocates. Emergency ones go faster.
     wallLifetime: 30,
+    // Upkeep: every standing structure costs matter per second. When the budget runs dry, the
+    // weakest turrets wither (at most witherShare of them per cycle). With mercy tied to the
+    // swarm's front this makes a predator-prey loop: a crushed swarm starves the Architect, its
+    // turrets wither, the swarm pushes out, income returns and the turrets grow back.
+    upkeep: { turret: 0.035, wall: 0.05 },
+    // Director (dynamic difficulty, like an AI director in other games): the swarm's front is
+    // expected to follow a pace line from start to 1.0 over seconds (+ perMaze each maze). Ahead of
+    // the line the Architect earns more (boost); behind it, income fades out (behind = gap at which
+    // it is zero) and its weakest turrets withdraw (retreatShare per cycle). Pushes and pull-backs
+    // around the line are the tug of war; the line keeps a run from stalling or running away.
+    director: { enabled: true, start: 0.3, seconds: 70, perMaze: 15, boost: 1.6, behind: 0.15, retreatGap: 0.1, retreatShare: 0.1 },
+    witherShare: 0.08,
     maxBuildsPerCycle: 3,
-    maxTurrets: { base: 4, perMaze: 2 }, // architect turrets alive on maze n: base + perMaze * (n - 1)
+    maxTurrets: { base: 40, perMaze: 2 }, // without turretDensity: base + perMaze * (n - 1); with it, base is the minimum
+    // Towers at scale: turrets alive = maze area x turretDensity (maze 1: ~75, maze 4: ~280, a
+    // 1000 x 1000 maze: all 1024 slots). Placed in bulk from a GPU site map (architectGpu.js):
+    // wall cells beside the swarm's roads, in the sectors the learner values most.
+    turretDensity: 1 / 220,
+    maxTurretBuilds: 10, // turrets placed per cycle at most (on top of membranes and upgrades)
+    siteSpacing: 3.5, // cells between turrets at least
+    minSiteProgress: 0, // no turrets in sectors closer to the spawn than this (progress 0..1). 0.3 was tried: 2 mazes per 10 min instead of 2.7, too hard
+    bandShare: 0.16, // most of the turret cap in any tenth of the way to the exit (defence in depth, no cordons)
+    trafficWeight: 0.8, // how much local traffic (pheromone next to the site) adds to the sector value
+    progressWeight: 0.8, // how much closeness to the exit adds (a cordon at the spawn gate traps the swarm and is no fun)
+    siteBlocks: 128, // the site map has up to siteBlocks x siteBlocks blocks (one best site each)
     maxWalls: { base: 8, perMaze: 3 }, // membranes alive
     maxUpgrade: 2, // upgrade levels per turret, each +rangeGain range and an HP refill
     rangeGain: 0.25,
     // Fairness: no building this close to the spawn gate or the exit (fraction of maze width).
-    spawnBuffer: 0.18,
+    spawnBuffer: 0.25,
     exitBuffer: 0.1,
     turretSpacing: 1.5, // sectors between architect turrets (Chebyshev)
     // Mercy (dynamic difficulty): income shrinks while the swarm's recent mean progress is below
     // mercyTarget, down to mercyFloor at mercyZero. Keeps the Architect from out-learning the swarm.
-    mercyTarget: 0.35,
-    mercyZero: 0.12,
+    // Measured on the swarm's front (furthest sector it holds), not on mean progress at death:
+    // with thousands of units most die near the spawn gate, which kept mercy on all the time.
+    mercyTarget: 0.5,
+    mercyZero: 0.3,
     mercyFloor: 0.15,
     // Learner (per action: linear value model fitted by recursive least squares with forgetting).
     forgetting: 0.97, // per sample; lower = adapts faster to a changing swarm, noisier
@@ -177,8 +203,10 @@ export const CONFIG = {
       thresholds: [0.6, 0.75, 0.88],
       rearmDrop: 0.12,
       grant: { base: 10, perMaze: 4 }, // matter added per alarm: base + perMaze * (maze - 1)
-      builds: 4, // emergency orders per alarm (membranes and sentinels ahead of the front)
-      extraTurrets: 2, // caps rise by this much while an alarm is fresh
+      builds: 4, // emergency orders per alarm without a site map (membranes and sentinels)
+      extraTurretFrac: 0.25, // turret cap rises by this share while an alarm is fresh
+      turrets: 16, // emergency turrets per alarm (a gauntlet on the road ahead of the front)
+      walls: 2, // emergency membranes per alarm
       extraWalls: 4,
       cycles: 4, // how many cycles an alarm stays fresh
       ahead: [0.0, 0.18], // progress window ahead of the front where emergency builds go
@@ -215,7 +243,8 @@ export const CONFIG = {
       // minute and that drowned every other source (tools/economy-check.mjs), hence 50x less.
       soft: 0.02,
       hard: 0.08,
-      turretPerMaze: 150, // bounty per turret destroyed, times maze number
+      turretPerMaze: 150, // bounty per maze turret destroyed, times maze number
+      architectTurretPerMaze: 6, // per Architect turret destroyed (there are hundreds), times maze number
       clearPerMaze: 100, // per maze cleared, times maze number
       fastClearSeconds: 60,
       fastClearMult: 1.5,

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { PingPong, createTarget, dataTexture, FullscreenPass, ScatterPass, clearTarget } from './gpu.js';
-import { COPY_FRAG, EDIT_FRAG, MAX_CELL_EDITS, WORLD_FRAG, TURRET_FRAG, FIELDS_FRAG, UNITS_FRAG, DEPOSIT_VERT, FITNESS_VERT, SCATTER_FRAG } from './shaders.js';
+import { COPY_FRAG, EDIT_FRAG, MAX_CELL_EDITS, WORLD_FRAG, TURRET_FRAG, FIELDS_FRAG, UNITS_FRAG, DEPOSIT_VERT, FITNESS_VERT, SCATTER_FRAG, DAMAGE_VERT, DAMAGE_FRAG } from './shaders.js';
 import { GENOME_TEXELS } from './evolution.js';
 
 export class Simulation {
@@ -33,6 +33,8 @@ export class Simulation {
     this.won = false;
     const L = evolution.L;
     const T = CONFIG.turrets.maxTurrets;
+    this.turretTexW = CONFIG.turrets.texWidth;
+    this.turretTexH = Math.ceil(T / this.turretTexW);
 
     // Unit state: two MRT ping-pong targets (A and B outputs).
     this.units = new PingPong(unitSide, unitSide, { count: 2 });
@@ -54,7 +56,7 @@ export class Simulation {
     this.maxBuf = new Float32Array(L * 4);
     this.winBuf = new Float32Array(L * 4);
 
-    this.turretState = new PingPong(T, 1);
+    this.turretState = new PingPong(this.turretTexW, this.turretTexH);
 
     // Passes.
     this.copyPass = new FullscreenPass(COPY_FRAG, { uSrc: { value: null } });
@@ -93,11 +95,26 @@ export class Simulation {
       uWorld: { value: null },
       uDeposit: { value: null },
       uTurretCount: { value: 0 },
+      uTexW: { value: this.turretTexW },
       uSize: { value: size },
       uDt: { value: dt },
       uSentinel: { value: sentinel },
       uPulse: { value: pulse },
     });
+    // Turret damage, scattered per turret into a maze-sized texture each tick.
+    const pointRange = renderer.getContext().getParameter(renderer.getContext().ALIASED_POINT_SIZE_RANGE);
+    this.damagePass = new ScatterPass(DAMAGE_VERT, DAMAGE_FRAG, {
+      uTurretState: { value: null },
+      uTurretDefs: { value: null },
+      uTexW: { value: this.turretTexW },
+      uSize: { value: size },
+      uDt: { value: dt },
+      uSentinel: { value: sentinel },
+      uPulse: { value: pulse },
+      uPulseDamage: { value: p.damage },
+      uMaxPoint: { value: pointRange ? pointRange[1] : 64 },
+    }, T, 'add');
+    this.damagePass.geometry.setDrawRange(0, 0);
     const f = CONFIG.fields;
     this.fieldsInfo = { scentRange: f.exitScentRange, scentK: -1 / Math.log(f.exitScentDecay) };
     this.fieldsPass = new FullscreenPass(FIELDS_FRAG, {
@@ -105,18 +122,12 @@ export class Simulation {
       uWorld: { value: null },
       uDeposit: { value: null },
       uInfo: { value: null },
-      uTurretState: { value: null },
-      uTurretDefs: { value: null },
+      uDamage: { value: null },
       uSize: { value: size },
-      uTurretCount: { value: 0 },
-      uDt: { value: dt },
       uScentDecay: { value: f.exitScentDecay },
       uEvaporation: { value: f.pheromoneEvaporation },
       uDiffusion: { value: f.pheromoneDiffusion },
       uThreatDecay: { value: f.threatDecay },
-      uSentinel: { value: sentinel },
-      uPulse: { value: pulse },
-      uPulseDamage: { value: p.damage },
       uPurge: { value: new THREE.Vector4() },
       uPurgeChance: { value: 0 },
       uTick: { value: 0 },
@@ -151,6 +162,7 @@ export class Simulation {
       uUnitsA: { value: null },
       uUnitsB: { value: null },
       uGenome: { value: this.genomeTex },
+      uInfo: { value: null },
       uSize: { value: size },
       uUnitSide: { value: unitSide },
       uMode: { value: 0 },
@@ -183,7 +195,7 @@ export class Simulation {
       deposit: this.deposit.texture,
       unitsA: this.units.read.textures[0],
       unitsB: this.units.read.textures[1],
-      turretDefs: this.turretDefsTex,
+      turretDefs: this.turretDefsTex, // turretTexW x turretTexH; slot i at (i % W, i / W)
       turretState: this.turretState.read.texture,
       genome: this.genomeTex,
     };
@@ -208,12 +220,14 @@ export class Simulation {
       this.world.dispose();
       this.fields.dispose();
       this.deposit.dispose();
+      this.damage.dispose();
       this.infoTex.dispose();
       this.turretDefsTex.dispose();
     }
     this.world = new PingPong(W, H);
     this.fields = new PingPong(W, H);
     this.deposit = createTarget(W, H, { type: THREE.HalfFloatType });
+    this.damage = createTarget(W, H, { type: THREE.HalfFloatType });
     this.sizeUniform.set(W, H);
 
     const worldData = new Float32Array(N * 4);
@@ -242,11 +256,10 @@ export class Simulation {
       state.set([1, ((i * 0.618) % 1) * period, t.x + 0.5, t.y + 0.5], i * 4);
     });
     this.turretDefsData = defs;
-    this.turretDefsTex = dataTexture(defs, T, 1);
-    const stateInit = dataTexture(state, T, 1);
-    this.turretCount = maze.turrets.length;
-    this.turretPass.uniforms.uTurretCount.value = this.turretCount;
-    this.fieldsPass.uniforms.uTurretCount.value = this.turretCount;
+    this.turretOwner = new Uint8Array(T); // 1 = grown by the Architect (smaller bounty)
+    this.turretDefsTex = dataTexture(defs, this.turretTexW, this.turretTexH);
+    const stateInit = dataTexture(state, this.turretTexW, this.turretTexH);
+    this.setTurretCount(maze.turrets.length);
 
     const r = this.renderer;
     const prevTarget = r.getRenderTarget();
@@ -259,6 +272,7 @@ export class Simulation {
     this.copy(stateInit, this.turretState.read);
     this.copy(stateInit, this.turretState.write);
     clearTarget(r, this.deposit);
+    clearTarget(r, this.damage);
     for (const t of [this.units.read, this.units.write, this.fitnessSum, this.fitnessMax]) clearTarget(r, t);
     r.autoClear = prevAutoClear;
     r.setRenderTarget(prevTarget);
@@ -302,15 +316,18 @@ export class Simulation {
    * Define (or redefine) a turret slot. The turret is alive while its cell is a turret cell,
    * so call applyCellEdits with a 'turret' edit for the same cell.
    */
-  setTurret(slot, { x, y, type, range }) {
+  setTurret(slot, { x, y, type, range, owner }) {
     if (slot < 0 || slot >= CONFIG.turrets.maxTurrets) return;
+    this.turretOwner[slot] = owner === 'architect' ? 1 : 0;
     this.turretDefsData.set([x, y, type, range], slot * 4);
     this.turretDefsTex.needsUpdate = true;
-    if (slot >= this.turretCount) {
-      this.turretCount = slot + 1;
-      this.turretPass.uniforms.uTurretCount.value = this.turretCount;
-      this.fieldsPass.uniforms.uTurretCount.value = this.turretCount;
-    }
+    if (slot >= this.turretCount) this.setTurretCount(slot + 1);
+  }
+
+  setTurretCount(n) {
+    this.turretCount = n;
+    this.turretPass.uniforms.uTurretCount.value = n;
+    this.damagePass.geometry.setDrawRange(0, n);
   }
 
   /**
@@ -365,6 +382,15 @@ export class Simulation {
     this.turretPass.render(r, this.camera, this.turretState.write);
     this.turretState.swap();
 
+    // 1b. Turret damage for this tick.
+    clearTarget(r, this.damage);
+    if (this.turretCount) {
+      pu = this.damagePass.uniforms;
+      pu.uTurretState.value = this.turretState.read.texture;
+      pu.uTurretDefs.value = this.turretDefsTex;
+      this.damagePass.render(r, this.camera, this.damage);
+    }
+
     // 2. World: apply last tick's digging.
     pu = this.worldPass.uniforms;
     pu.uWorld.value = this.world.read.texture;
@@ -381,8 +407,7 @@ export class Simulation {
     pu.uWorld.value = this.world.read.texture;
     pu.uDeposit.value = this.deposit.texture;
     pu.uInfo.value = this.infoTex;
-    pu.uTurretState.value = this.turretState.read.texture;
-    pu.uTurretDefs.value = this.turretDefsTex;
+    pu.uDamage.value = this.damage.texture;
     pu.uTick.value = this.tick >>> 0;
     this.fieldsPass.render(r, this.camera, this.fields.write);
     this.fields.swap();
@@ -401,6 +426,7 @@ export class Simulation {
     // 5. Deposits for next tick: pheromone + unit count at own cell, dig damage at the target.
     clearTarget(r, this.deposit);
     pu = this.depositPass.uniforms;
+    pu.uInfo.value = this.infoTex;
     pu.uUnitsA.value = this.units.read.textures[0];
     pu.uUnitsB.value = this.units.read.textures[1];
     pu.uMode.value = 0;
@@ -492,8 +518,8 @@ export class Simulation {
 
   dispose() {
     for (const x of [this.units, this.world, this.fields, this.turretState]) x && x.dispose();
-    for (const x of [this.deposit, this.fitnessSum, this.fitnessMax, this.fitnessReadSum, this.fitnessReadMax]) x && x.dispose();
-    for (const x of [this.copyPass, this.editPass, this.worldPass, this.turretPass, this.fieldsPass, this.unitsPass, this.depositPass, this.fitnessSumPass, this.fitnessMaxPass]) x.dispose();
+    for (const x of [this.deposit, this.damage, this.fitnessSum, this.fitnessMax, this.fitnessReadSum, this.fitnessReadMax]) x && x.dispose();
+    for (const x of [this.copyPass, this.editPass, this.worldPass, this.turretPass, this.fieldsPass, this.damagePass, this.unitsPass, this.depositPass, this.fitnessSumPass, this.fitnessMaxPass]) x.dispose();
     for (const x of [this.genomeTex, this.cdfTex, this.infoTex, this.turretDefsTex]) x && x.dispose();
   }
 }

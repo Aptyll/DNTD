@@ -16,6 +16,7 @@
 //   events=1         0 turns maze events (quakes, blooms) off; they also need the Architect on
 //   regrow=1         0 stops dug tunnels growing back (regrow.chance, regrow.minWalls, regrow.quietPheromone tune it)
 //   alarm=1          0 turns the Architect's alarm (emergency builds near the exit) off
+//   director=1       0 turns off the pace line that steers the Architect's strength
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
@@ -52,8 +53,10 @@ const opts = {
 if (params.has('regrow')) CONFIG.regrowth.enabled = num('regrow', 1) !== 0;
 for (const k of ['chance', 'minWalls', 'quietPheromone']) if (params.has('regrow.' + k)) CONFIG.regrowth[k] = num('regrow.' + k, 0);
 if (params.has('alarm')) CONFIG.architect.alarm.enabled = num('alarm', 1) !== 0;
+if (params.has('director')) CONFIG.architect.director.enabled = num('director', 1) !== 0;
 opts.run = num('run', 1) !== 0 && opts.advance;
 if (params.has('scent')) CONFIG.fields.exitScentRange = num('scent', CONFIG.fields.exitScentRange);
+if (params.has('threat')) CONFIG.fields.threatDecay = num('threat', CONFIG.fields.threatDecay);
 
 const canvas = document.getElementById('view');
 const hud = document.getElementById('hud');
@@ -132,7 +135,7 @@ sim.on('breed', (s) => {
 });
 
 architect.on('cycle', (s) => {
-  state.architect.push({ cycle: s.cycle, tick: sim.tick, maze: sim.maze.n, budget: s.budget, mercy: s.mercy, kills: s.kills, turrets: s.turrets, walls: s.walls, orders: s.orders, front: s.front });
+  state.architect.push({ cycle: s.cycle, tick: sim.tick, maze: sim.maze.n, budget: s.budget, mercy: s.mercy, kills: s.kills, turrets: s.turrets, walls: s.walls, orders: s.orders, front: s.front, pace: s.pace });
 });
 architect.on('alarm', (a) => state.events.push({ kind: 'alarm', tick: a.tick, maze: a.maze, level: a.level, front: a.front }));
 mazeEvents.on('start', (e) => state.events.push({ kind: e.kind, tick: sim.tick, maze: e.maze, x: e.x, y: e.y, stalled: e.stalled, surging: e.surging }));

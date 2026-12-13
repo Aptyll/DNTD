@@ -262,10 +262,25 @@ export class ArchitectBrain {
     // Income, with mercy when the swarm is struggling.
     const c = this.cfg;
     const mazeN = this.maze.n || 1;
-    this.mercy = c.mercyFloor + (1 - c.mercyFloor) * clamp01((this.swarmProgress - c.mercyZero) / (c.mercyTarget - c.mercyZero));
+    this.updateFront();
+    const dir = c.director;
+    if (dir && dir.enabled) {
+      const T = dir.seconds + dir.perMaze * (mazeN - 1);
+      this.pace = dir.start + (1 - dir.start) * Math.min(1, this.time / T);
+      this.gap = this.front - this.pace;
+      this.mercy = this.gap >= 0 ? 1 + (dir.boost - 1) * clamp01(this.gap / 0.1) : clamp01(1 + this.gap / dir.behind);
+    } else {
+      this.mercy = c.mercyFloor + (1 - c.mercyFloor) * clamp01((this.front - c.mercyZero) / (c.mercyTarget - c.mercyZero));
+    }
     this.income = c.incomeBase * (1 + c.incomePerMaze * (mazeN - 1)) * this.mercy;
     this.budget += this.income * dt;
-    this.updateFront();
+    const up = c.upkeep;
+    if (up) {
+      const mineLive = this.structures.filter((st) => st.alive && st.landed && st.owner === 'architect');
+      const nT = mineLive.filter((st) => st.slot != null).length;
+      this.upkeep = (nT * up.turret + (mineLive.length - nT) * up.wall);
+      this.budget -= this.upkeep * dt;
+    }
     this.alarm = this.checkAlarm();
 
     const stats = {
@@ -278,6 +293,8 @@ export class ArchitectBrain {
       turrets: live.filter((s) => s.owner === 'architect' && s.slot != null).length,
       walls: live.filter((s) => s.slot == null).length,
       front: this.front,
+      pace: this.pace,
+      upkeep: this.upkeep || 0,
       alarm: this.alarm ? this.alarm.level : -1,
       weights: Object.fromEntries(ACTIONS.map((a) => [a, Array.from(this.models[a].w)])),
     };
@@ -371,8 +388,9 @@ export class ArchitectBrain {
       const sy = Math.floor(site.s / G);
       const spaced = turretSectors.every((t) => Math.max(Math.abs((t % G) - sx), Math.abs(Math.floor(t / G) - sy)) >= this.cfg.turretSpacing);
       // Membranes first (they stop the surge), a sentinel behind every other one.
-      const wantTurret = orders.length % 2 === 1 && spaced && turretsLeft > 0 && slotsLeft > 0;
-      const action = wantTurret ? 'sentinel' : wallsLeft > 0 ? 'wall' : spaced && turretsLeft > 0 && slotsLeft > 0 ? 'sentinel' : null;
+      const wantTurret = !this.siteMap && orders.length % 2 === 1 && spaced && turretsLeft > 0 && slotsLeft > 0;
+      const action = wantTurret ? 'sentinel' : wallsLeft > 0 ? 'wall' : !this.siteMap && spaced && turretsLeft > 0 && slotsLeft > 0 ? 'sentinel' : null;
+      if (this.siteMap && orders.length >= a.walls) break;
       if (!action) continue;
       const cost = this.cfg.cost[action];
       if (cost > budget) break;
@@ -384,6 +402,23 @@ export class ArchitectBrain {
         turretSectors.push(site.s);
       }
       orders.push({ action, sector: site.s, x: null, score: site.score, cost, emergency: true, wallCells: this.cfg.wallCells * 2 });
+    }
+    if (this.siteMap) {
+      // A gauntlet: many turrets on the road just ahead of the front.
+      const lim2 = lim.turrets - myTurrets.length - orders.filter((o) => o.action !== 'wall').length;
+      const k = Math.min(a.turrets, lim2, slotsLeft);
+      const maxT = Math.max(1e-6, this.siteMap.maxTraffic);
+      orders.push(...this.pickSites({
+        k,
+        budget,
+        emergency: true,
+        score: (site) => {
+          if (!this.alarmAllowed[site.sector]) return null;
+          const p = this.progress[site.sector];
+          if (p < lo || p > hi) return null;
+          return -Math.abs(p - target) * 4 + Math.sqrt(site.traffic / maxT);
+        },
+      }));
     }
     return orders;
   }
@@ -421,10 +456,79 @@ export class ArchitectBrain {
     const n = this.maze.n || 1;
     const c = this.cfg;
     const fresh = c.alarm && c.alarm.enabled && this.alarmFresh && this.alarmFresh();
+    const area = this.maze.width * this.maze.height;
+    // Turrets scale with the maze's area (cfg.turretDensity), so a big maze gets hundreds.
+    const turrets = c.turretDensity ? Math.max(c.maxTurrets.base, Math.round(area * c.turretDensity)) : c.maxTurrets.base + c.maxTurrets.perMaze * (n - 1);
     return {
-      turrets: c.maxTurrets.base + c.maxTurrets.perMaze * (n - 1) + (fresh ? c.alarm.extraTurrets : 0),
+      turrets: Math.round(turrets * (fresh ? 1 + c.alarm.extraTurretFrac : 1)),
       walls: c.maxWalls.base + c.maxWalls.perMaze * (n - 1) + (fresh ? c.alarm.extraWalls : 0),
     };
+  }
+
+  /**
+   * Mass turret placement from the GPU site map (one best wall-beside-the-road cell per block, see
+   * architectGpu.js). Sites are scored by the learned value of their sector for the better turret
+   * type, plus local traffic, and picked greedily with a minimum spacing in cells.
+   * @param {object} o
+   * @param {number} o.k most sites to pick
+   * @param {number} o.budget matter available
+   * @param {(site:object)=>number|null} o.score score for a site, or null to skip it
+   * @param {boolean} [o.emergency]
+   */
+  pickSites({ k, budget, score, emergency = false }) {
+    const map = this.siteMap;
+    if (!map || k <= 0) return [];
+    // Defence in depth: at most bandShare of the turret cap in any tenth of the way to the exit,
+    // so the turrets form layers along the route instead of one cordon the swarm cannot cross.
+    const bandCap = Math.max(4, Math.ceil(this.limits().turrets * (this.cfg.bandShare || 1)));
+    const band = (sector) => Math.min(9, Math.floor(this.progress[sector] * 10));
+    const inBand = new Array(10).fill(0);
+    for (const st of this.structures) if (st.alive && st.slot != null && st.owner === 'architect') inBand[band(st.sector)]++;
+    for (const b of this.pending || []) if (b.site && b.site.turret) inBand[band(b.sector)]++;
+    const sp = this.cfg.siteSpacing;
+    const sp2 = sp * sp;
+    // Occupancy buckets of existing and pending turrets, for the spacing rule.
+    const bucket = new Map();
+    const key = (bx, by) => bx * 4096 + by;
+    const add = (x, y) => {
+      const kk = key(Math.floor(x / sp), Math.floor(y / sp));
+      if (!bucket.has(kk)) bucket.set(kk, []);
+      bucket.get(kk).push([x, y]);
+    };
+    const free = (x, y) => {
+      const bx = Math.floor(x / sp);
+      const by = Math.floor(y / sp);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const l = bucket.get(key(bx + dx, by + dy));
+        if (l) for (const [px, py] of l) if ((px - x) ** 2 + (py - y) ** 2 < sp2) return false;
+      }
+      return true;
+    };
+    for (const st of this.structures) if (st.alive && st.slot != null) add(st.x, st.y);
+    for (const b of this.pending || []) if (b.site && b.site.turret) add(b.site.turret.x, b.site.turret.y);
+
+    const cands = [];
+    for (const site of map.sites) {
+      const v = score(site);
+      if (v == null) continue;
+      cands.push({ site, v: v + this.rand() * 0.05 });
+    }
+    cands.sort((a, b) => b.v - a.v);
+    const out = [];
+    for (const c of cands) {
+      if (out.length >= k) break;
+      const { x, y, sector } = c.site;
+      if (!emergency && inBand[band(sector)] >= bandCap) continue;
+      if (!free(x, y)) continue;
+      const action = this.policy === 'random' ? (this.rand() < 0.5 ? 'sentinel' : 'pulse') : this.bestTurret[sector] || 'sentinel';
+      const cost = this.cfg.cost[action];
+      if (cost > budget) break;
+      budget -= cost;
+      add(x, y);
+      inBand[band(sector)]++;
+      out.push({ action, sector, x: this.sectorX[sector], score: c.v, cost, emergency, cellSite: c.site });
+    }
+    return out;
   }
 
   /**
@@ -446,6 +550,24 @@ export class ArchitectBrain {
     const wallSectors = new Set(myWalls.map((st) => st.sector));
     const pendingSectors = new Set((this.pending || []).map((o) => o.sector));
 
+    const mass = !!this.siteMap;
+    if (mass) {
+      // Value of a turret in every sector (also unvisited ones: the Architect prepares ahead).
+      this.sectorValue = new Float32Array(n).fill(-Infinity);
+      this.bestTurret = new Array(n);
+      this.sectorX = new Array(n);
+      for (let s = 0; s < n; s++) {
+        if (!this.alarmAllowed[s]) continue;
+        const x = this.featuresOf(s, coverCount);
+        this.sectorX[s] = x;
+        let best = -Infinity;
+        for (const a of ['sentinel', 'pulse']) {
+          const v = this.policy === 'learn' ? this.models[a].score(x) : this.policy === 'heat' ? x[1] : 0;
+          if (v > best) { best = v; this.bestTurret[s] = a; }
+        }
+        this.sectorValue[s] = best;
+      }
+    }
     // A fresh alarm spends its grant on emergency builds first.
     const emergency = this.alarm && this.policy !== 'none' ? this.planAlarm(lim, myTurrets, myWalls) : [];
     this.alarm = null;
@@ -467,6 +589,13 @@ export class ArchitectBrain {
           if (myWalls.length >= lim.walls || this.openFrac[s] === 0 || wallSectors.has(s)) continue;
         } else {
           if (myTurrets.length >= lim.turrets || freeSlot < 0 || (!this.turretSites[s] && !this.openFrac[s]) || !spaced) continue;
+        }
+        if (mass && action !== 'wall') {
+          // Turrets are placed by pickSites() below; still let them draw the gaze.
+          const att = this.policy === 'learn' ? this.models[action].predict(x) : x[1];
+          if (att > this.attention[s]) this.attention[s] = att;
+          if (att > maxAtt) maxAtt = att;
+          continue;
         }
         let score;
         if (this.policy === 'learn') score = this.models[action].score(x);
@@ -515,6 +644,26 @@ export class ArchitectBrain {
       if (cand.action === 'wall') wallsLeft--;
       orders.push(cand);
     }
+    if (mass) {
+      // Normalise sector values over sectors the swarm can reach, then add local traffic.
+      let lo = Infinity, hi = -Infinity;
+      for (let s = 0; s < n; s++) if (Number.isFinite(this.sectorValue[s])) { lo = Math.min(lo, this.sectorValue[s]); hi = Math.max(hi, this.sectorValue[s]); }
+      const span = Math.max(1e-6, hi - lo);
+      const maxT = Math.max(1e-6, this.siteMap.maxTraffic);
+      const k = Math.min(c.maxTurretBuilds, turretsLeft, slotsLeft);
+      const picks = this.pickSites({
+        k,
+        budget,
+        score: (site) => {
+          const v = this.sectorValue[site.sector];
+          if (!Number.isFinite(v) || !this.allowed[site.sector]) return null;
+          if (this.progress[site.sector] < (c.minSiteProgress || 0)) return null; // no camping the spawn side
+          if (this.policy === 'random') return this.rand();
+          return (v - lo) / span + c.trafficWeight * Math.sqrt(site.traffic / maxT) + (c.progressWeight || 0) * this.progress[site.sector];
+        },
+      });
+      orders.push(...picks);
+    }
     this.lastPlan = { candidates: candidates.length, orders: orders.map((o) => o.action) };
     return orders;
   }
@@ -535,7 +684,18 @@ export class ArchitectBrain {
     return site;
   }
 
+  /** A turret site the GPU site map already chose (mass placement): no readback needed. */
+  cellSiteFor(order) {
+    const c = order.cellSite;
+    const slot = this.slots.indexOf(null);
+    if (slot < 0) return null;
+    const type = order.action === 'sentinel' ? TURRET_TYPE.SENTINEL : TURRET_TYPE.PULSE;
+    const range = type === TURRET_TYPE.SENTINEL ? this.tcfg.sentinel.range : this.tcfg.pulse.range;
+    return { cells: [{ x: c.x, y: c.y, kind: 'turret', hp: this.mcfg.hp.turret }], turret: { x: c.x, y: c.y, type, range, owner: 'architect' }, slot };
+  }
+
   findSite(order, rect) {
+    if (order.cellSite) return this.cellSiteFor(order);
     const { width: W } = this.maze;
     const zone = this.maze.zone;
     const at = (x, y) => {
@@ -557,7 +717,7 @@ export class ArchitectBrain {
       if (!st.alive) return null;
       const range = st.range * (1 + this.cfg.rangeGain);
       const hp = this.mcfg.hp.turret;
-      return { cells: [{ x: st.x, y: st.y, kind: 'repair', hp }], turret: { x: st.x, y: st.y, type: st.type, range }, slot: st.slot };
+      return { cells: [{ x: st.x, y: st.y, kind: 'repair', hp }], turret: { x: st.x, y: st.y, type: st.type, range, owner: st.owner }, slot: st.slot };
     }
 
     if (order.action === 'wall') {
@@ -621,7 +781,7 @@ export class ArchitectBrain {
     const range = type === TURRET_TYPE.SENTINEL ? this.tcfg.sentinel.range : this.tcfg.pulse.range;
     const slot = this.slots.indexOf(null);
     if (slot < 0) return null;
-    return { cells: [{ x: best[0], y: best[1], kind: 'turret', hp: this.mcfg.hp.turret }], turret: { x: best[0], y: best[1], type, range }, slot };
+    return { cells: [{ x: best[0], y: best[1], kind: 'turret', hp: this.mcfg.hp.turret }], turret: { x: best[0], y: best[1], type, range, owner: 'architect' }, slot };
   }
 
   /** Reserve budget and slot for a resolved order. Returns the structure (alive once applied). */
@@ -672,6 +832,43 @@ export class ArchitectBrain {
         out.push(st);
       }
     }
+    return out;
+  }
+
+  /**
+   * When upkeep has driven the budget below zero, the weakest turrets (lowest kill rate, oldest
+   * first on ties) wither. Returns them, marked dead; the GPU side crumbles their cells.
+   */
+  starve() {
+    const dir = this.cfg.director;
+    if (dir && dir.enabled && this.gap != null && this.gap < -dir.retreatGap) {
+      // Behind the pace line: withdraw the weakest turrets so the swarm can push again.
+      const mine = this.structures.filter((st) => st.alive && st.landed && st.owner === 'architect' && st.slot != null);
+      mine.sort((a, b) => a.rate - b.rate || a.born - b.born);
+      const out = mine.slice(0, Math.ceil(mine.length * dir.retreatShare));
+      for (const st of out) {
+        st.alive = false;
+        st.withered = true;
+        if (this.slots[st.slot] === st) this.slots[st.slot] = null;
+      }
+      this.budget = Math.max(0, this.budget);
+      return out;
+    }
+    if (this.budget >= 0) return [];
+    const mine = this.structures.filter((st) => st.alive && st.landed && st.owner === 'architect' && st.slot != null);
+    if (!mine.length) {
+      this.budget = 0;
+      return [];
+    }
+    mine.sort((a, b) => a.rate - b.rate || a.born - b.born);
+    const k = Math.min(mine.length, Math.max(1, Math.ceil(mine.length * this.cfg.witherShare)), Math.ceil(-this.budget / this.cfg.cost.sentinel));
+    const out = mine.slice(0, k);
+    for (const st of out) {
+      st.alive = false;
+      st.withered = true;
+      if (this.slots[st.slot] === st) this.slots[st.slot] = null;
+    }
+    this.budget = 0;
     return out;
   }
 

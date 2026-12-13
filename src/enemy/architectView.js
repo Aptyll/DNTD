@@ -18,7 +18,7 @@ import { CONFIG } from '../config.js';
 
 const DANGER = new THREE.Color(0xff6d60);
 const PATH = new THREE.Color(0x7ea6ff); // exit/path blue: things that favour the swarm
-const MAX_RINGS = 1024;
+const MAX_RINGS = 4096;
 
 const GAZE_VERT = /* glsl */ `
 out vec2 vUv;
@@ -90,6 +90,7 @@ export class ArchitectView {
     this.events = events;
     this.waves = []; // alarm waves { x, y, tick, size }
     this.strikes = []; // maze events that just struck { x, y, r, tint, tick }
+    this.withers = []; // structures that just withered
     this.scene = new THREE.Scene();
     this.visible = true;
     this.bursts = []; // { x, y, tick }
@@ -151,6 +152,11 @@ export class ArchitectView {
       const seconds = p ? (p.endTick - p.startTick) / CONFIG.ticksPerSecond : 1.2;
       this.waves.push({ x: (ex.x0 + ex.x1) / 2, y: (ex.y0 + ex.y1) / 2, tick: a.tick, size, seconds, strength: p ? p.chance : 0.4, level: a.level });
     });
+    // Withering: a faint ring shrinking onto each structure that dies of age or hunger.
+    architect.on('wither', (list) => {
+      const W = architect.sim.maze.width;
+      for (const st of list) this.withers.push({ x: st.x + 0.5, y: st.y + 0.5, tick: architect.sim.tick, cells: st.slot == null ? st.cells.map((i) => [(i % W) + 0.5, Math.floor(i / W) + 0.5]) : null });
+    });
     if (events) {
       events.on('start', (e) => this.strikes.push({ x: e.x, y: e.y, r: e.radius, tint: e.kind === 'quake' ? 1 : 0, tick: architect.sim.tick }));
     }
@@ -166,6 +172,7 @@ export class ArchitectView {
     this.bursts = [];
     this.waves = [];
     this.strikes = [];
+    this.withers = [];
   }
 
   render(camera, tick) {
@@ -229,6 +236,11 @@ export class ArchitectView {
       }
     } else if (ev) {
       ring(ev.x, ev.y, ev.radius, 0.7, 0.35, ev.kind === 'quake' ? 1 : 0);
+    }
+    this.withers = this.withers.filter((w) => tick - w.tick < tps * 0.9);
+    for (const w of this.withers) {
+      const t = (tick - w.tick) / (tps * 0.9);
+      ring(w.x, w.y, 1.4 * (1 - t) + 0.2, 0.4 * (1 - t), 0.12);
     }
     this.strikes = this.strikes.filter((s) => tick - s.tick < tps * 1.2);
     for (const s of this.strikes) {

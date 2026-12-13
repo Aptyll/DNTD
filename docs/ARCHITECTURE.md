@@ -8,9 +8,10 @@ The CPU generates mazes, breeds genomes every 2 seconds and reads back two tiny 
 
 | # | Pass | Kind | Reads | Writes |
 |---|---|---|---|---|
-| 1 | Turrets | gather, T x 1 | turret state, world, last deposit (unit density) | turret state |
-| 2 | World | gather, W x H | world, last deposit (dig damage) | world (walls lose HP, become open at 0) |
-| 3 | Fields | gather, W x H | fields, world, deposit, info, turret state | pheromone, damage this tick, exit scent, threat |
+| 1 | Turrets | gather, 64 x 16 (1,024 slots) | turret state, world, last deposit (unit density) | turret state |
+| 1b | Damage | scatter (one point sprite per turret, additive) | turret state and defs | turret damage per cell this tick |
+| 2 | World | gather, W x H | world, last deposit (dig damage), fields, info | world (walls lose HP, become open at 0; dug tunnels regrow; maze events) |
+| 3 | Fields | gather, W x H | fields, world, deposit, info, damage | pheromone, damage this tick (turrets + purge wave), exit scent, threat |
 | 4 | Units | gather, S x S, 2 outputs (MRT) | units, world, fields, info, genome, respawn CDF | units A and B |
 | 5 | Deposit | scatter (points, additive) | units, genome | pheromone laid, dig damage, unit count per cell |
 | 6 | Fitness | scatter (points, add and max) | units | per lineage: progress at death, deaths, exits |
@@ -40,7 +41,8 @@ Channel layouts are documented at the top of `src/sim/shaders.js`. Summary:
 | units (ping-pong, MRT) | S x S (512, 724 or 1024) | A: x, y, heading, energy. B: lineage + version, HP, best progress, action |
 | genome | 3 x 256 | 8 gene weights + version per lineage |
 | cdf | 256 x 1 | cumulative respawn probability |
-| turret defs / state | 64 x 1 | position, type, range / alive, time since shot, target |
+| turret defs / state | 64 x 16 (slot i at i % 64, i / 64) | position, type, range / alive, time since shot, target |
+| damage | maze W x H | turret damage dealt to each cell this tick |
 
 Units are addressed by `gl_VertexID` in scatter passes, so no per-unit vertex data is uploaded.
 
@@ -113,5 +115,7 @@ while the browser pane was in the background, so treat it as approximate.
 Reading: units cost roughly 20 ms per million per tick and a full 1000 x 1000 maze about 6 ms per tick
 on this GPU. At 30 ticks per second, 262K units at maze 11 uses about a third of the GPU; 1M units
 does not fit. On integrated GPUs the low tier (262K) is the realistic ceiling until the per-cell passes
-are optimised (candidates: compute turret damage only near turrets instead of looping all turrets in
-every cell, and update pheromone and threat at half rate). Dedicated GPUs are untested.
+are optimised (candidate: update pheromone and threat at half rate). Dedicated GPUs are untested.
+Turret damage is no longer a loop over all turrets in every cell (that was cells x turrets and capped
+turrets at 64): each turret stamps its blast or ring as a point sprite into a damage texture, so up to
+1,024 turrets cost about as much as one extra small scatter pass. Not yet measured on a real GPU.
