@@ -3,7 +3,7 @@
 // how many cells or units the CPU knows about:
 //   - maze: one plane, a fragment shader turns world cells into merged rounded wall blocks with
 //     soft drop shadows, floor tiles with hairline gaps, dug "scars", trails and kill marks
-//   - units: one Points draw (plus a shadow draw when zoomed in), gl_VertexID -> unit texel
+//   - units: one Points draw of square, lattice-snapped cells (plus a shadow draw when zoomed in)
 //   - turrets: one instanced quad per turret, range ring, shots and pulses are analytic
 //   - goal: breathing rings around the exit
 //   - tile flip: one instanced quad per cell, old maze on the front, new maze on the back
@@ -168,7 +168,8 @@ void main() {
 }
 `;
 
-// Units: soft round points. Drawn twice when zoomed in: a dark offset shadow, then the body.
+// Units: square cells on a lattice finer than the maze (CONFIG.unitLattice), like a cellular
+// automaton. Drawn twice when zoomed in: a dark offset shadow, then the body.
 const UNIT_VERT = /* glsl */ `
 precision highp float;
 precision highp sampler2D;
@@ -176,6 +177,7 @@ uniform sampler2D uUnitsA;
 uniform sampler2D uUnitsB;
 uniform int uUnitSide;
 uniform float uPointSize;
+uniform float uLattice;
 uniform vec2 uOffset;
 uniform int uLineageTint;
 out vec3 vTint;
@@ -189,7 +191,9 @@ void main() {
   vec4 A = texelFetch(uUnitsA, uc, 0);
   vec4 B = texelFetch(uUnitsB, uc, 0);
   vTint = uLineageTint == 1 ? hue(fract(mod(B.x, 256.0) * 0.61803)) : vec3(1.0);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(A.xy + uOffset, 0.0, 1.0);
+  // Snap to the centre of a lattice cell (uLattice per maze cell) so units read as CA cells.
+  vec2 p = (floor(A.xy * uLattice) + 0.5) / uLattice;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p + uOffset, 0.0, 1.0);
   if (B.y <= 0.0) gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
   gl_PointSize = uPointSize;
 }
@@ -200,17 +204,11 @@ precision highp float;
 in vec3 vTint;
 uniform vec3 uColor;
 uniform float uOpacity;
-uniform float uSoft;
-uniform float uPointSize;
 out vec4 outColor;
 void main() {
-  float a = uOpacity;
-  if (uPointSize > 2.5) {
-    float d = length(gl_PointCoord - 0.5);
-    a *= smoothstep(0.5, 0.5 - uSoft, d);
-    if (a < 0.01) discard;
-  }
-  outColor = vec4(uColor * vTint, a);
+  // A hard-edged square: the point sprite is the cell. Units sharing a lattice cell stack
+  // their alpha, so crowded cells glow brighter.
+  outColor = vec4(uColor * vTint, uOpacity);
 }
 `;
 
@@ -374,8 +372,10 @@ uniform vec3 uColor;
 uniform float uOpacity;
 out vec4 outColor;
 void main() {
-  float d = length(gl_PointCoord - 0.5) * 2.0;
-  float core = 1.0 - smoothstep(0.38, 0.48, d);
+  // Square like the units: Chebyshev distance gives a square core and a square halo.
+  vec2 q = abs(gl_PointCoord - 0.5) * 2.0;
+  float d = max(q.x, q.y);
+  float core = 1.0 - step(0.42, d);
   float halo = (1.0 - smoothstep(0.5, 1.0, d)) * 0.35;
   float a = max(core, halo) * uOpacity;
   if (a < 0.01) discard;
@@ -568,7 +568,7 @@ export class NightView {
 
     // Units (shadow + body share one geometry)
     this.unitGeom = new THREE.BufferGeometry();
-    const unitMat = (color, opacity, soft) =>
+    const unitMat = (color, opacity) =>
       new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader: UNIT_VERT,
@@ -581,15 +581,15 @@ export class NightView {
           uUnitsB: { value: null },
           uUnitSide: { value: 1 },
           uPointSize: { value: 2 },
+          uLattice: { value: CONFIG.unitLattice.perCell },
           uOffset: { value: new THREE.Vector2() },
           uLineageTint: { value: 0 },
           uColor: { value: rgb(color) },
           uOpacity: { value: opacity },
-          uSoft: { value: soft },
         },
       });
-    this.unitShadowMat = unitMat(0x000000, 0.4, 0.35);
-    this.unitMat = unitMat(NIGHT.unit, 0.62, 0.18);
+    this.unitShadowMat = unitMat(0x000000, 0.4);
+    this.unitMat = unitMat(NIGHT.unit, 0.62);
     this.unitShadow = new THREE.Points(this.unitGeom, this.unitShadowMat);
     this.units = new THREE.Points(this.unitGeom, this.unitMat);
     for (const [o, order] of [[this.unitShadow, 1], [this.units, 2]]) {
@@ -938,16 +938,19 @@ export class NightView {
     pu.uHeat.value = this.heat ? this.heat.read.texture : null;
     pu.uTrails.value = this.trails ? 1 : 0;
 
-    // Units: about 0.3 of a cell, never under 1.5 px.
-    const size = Math.max(1.5 * dpr, Math.min(16 * dpr, ppc * 0.3));
+    // Units: one lattice cell minus a hairline gap (so neighbours read as separate cells, like
+    // Game of Life), never under 1.5 px. Below ~4 px the gap would alias, so cells touch.
+    const { perCell, gap } = CONFIG.unitLattice;
+    const pitch = ppc / perCell;
+    const size = Math.max(1.5 * dpr, Math.min(24 * dpr, pitch >= 4 * dpr ? pitch * (1 - gap) : pitch));
     for (const m of [this.unitMat, this.unitShadowMat]) {
       m.uniforms.uUnitsA.value = tex.unitsA;
       m.uniforms.uUnitsB.value = tex.unitsB;
       m.uniforms.uLineageTint.value = this.lineageTint ? 1 : 0;
     }
     this.unitMat.uniforms.uPointSize.value = size;
-    this.unitShadowMat.uniforms.uPointSize.value = size * 1.3;
-    this.unitShadowMat.uniforms.uOffset.value.set(0.08, -0.08);
+    this.unitShadowMat.uniforms.uPointSize.value = size;
+    this.unitShadowMat.uniforms.uOffset.value.set(0.25 / perCell, -0.25 / perCell);
     this.unitGeom.setDrawRange(0, sim.activeUnits);
     this.unitShadow.visible = ppc > 10;
     // Dense swarms at small sizes would turn into a white sheet: lower opacity as points shrink.
