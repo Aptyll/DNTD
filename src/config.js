@@ -221,6 +221,11 @@ export const CONFIG = {
     },
   },
 
+  // Units are drawn as square cells snapped to a lattice of perCell x perCell per maze cell,
+  // like a cellular automaton (src/render/nightView.js). gap: share of a lattice cell left empty
+  // between neighbours when zoomed in far enough to see it.
+  unitLattice: { perCell: 3, gap: 0.16 },
+
   // How often (ticks) the CPU checks the GPU for a unit at the exit.
   winCheckInterval: 6,
 
